@@ -2,11 +2,12 @@ from odoo.tests.common import TransactionCase, tagged
 
 from ..models.product_pricelist_item import panel_weight
 
-# Real rows sampled from the 245 proxied AU panel SKUs (read-only query against
-# the product DB on 2026-11-23). `wholesale` is `au_wholesale_cost` (true
-# dimension weight x landcost); `retail_ex` is the storefront retail ex GST,
-# `au_retail_cost / 1.10`. Asserting against these proves the proxy reproduces
-# the storefront, not just its own formula.
+# Real rows sampled from the proxied AU panel SKUs (read-only query against the
+# product DB on 2026-11-23 for Margin 1/2, and on 2026-11-30 for Margin 3-6).
+# `wholesale` is `au_wholesale_cost` (true dimension weight x landcost);
+# `retail_ex` is the storefront retail ex GST, `au_retail_cost / 1.10`.
+# Asserting against these proves the proxy reproduces the storefront, not just
+# its own formula: 245 rows in Margin 1/2 and 377 more in Margin 3-6.
 PROXIED_SAMPLE = [
     # code, height, width, gauge, category, markup, pickfee, wholesale, retail_ex
     ("Gab3-1125-1050", 1125, 1050, 3.0, "Gabion Panel Margin 1 Custom", 1.3087, 1.1, 5.90468, 15.612619),
@@ -17,6 +18,18 @@ PROXIED_SAMPLE = [
     ("Gab4.5-1125-1125", 1125, 1125, 4.5, "Gabion Panel Margin 1 Custom", 1.3087, 1.1, 14.2028, 38.26202),
     ("Gab4.5-1125-450", 1125, 450, 4.5, "Gabion Panel Margin 2 custom", 1.4214, 1.1, 5.94742, 16.432509),
     ("Gab4.5-1200-1125", 1200, 1125, 4.5, "Gabion Panel Margin 1 Custom", 1.3087, 1.1, 15.1201, 38.26202),
+    ("Gab5.2-1125-1050", 1125, 1050, 5.2, "Gabion Panel Margin 3 Custom", 1.5548, 1.1, 17.7403, 49.350182),
+    ("Gab5.2-1125-1125", 1125, 1125, 5.2, "Gabion Panel Margin 3 Custom", 1.5548, 1.1, 18.9651, 56.012364),
+    ("Gab5.2-1125-900", 1125, 900, 5.2, "Gabion Panel Margin 3 Custom", 1.5548, 1.1, 15.2906, 42.688091),
+    ("Gab5.2-1125-450", 1125, 450, 5.2, "Gabion Panel Margin 4 Custom", 1.67785, 1.1, 7.94164, 23.742),
+    ("Gab5.2-1125-525", 1125, 525, 5.2, "Gabion Panel Margin 4 Custom", 1.67785, 1.1, 9.16647, 27.233545),
+    ("Gab5.2-1125-600", 1125, 600, 5.2, "Gabion Panel Margin 4 Custom", 1.67785, 1.1, 10.3913, 30.725),
+    ("Gab3-1050-150", 1050, 150, 3.0, "Gabion Panel Margin 5 Custom", 2.2034, 1.1, 0.946853, 6.576527),
+    ("Gab3-1050-225", 1050, 225, 3.0, "Gabion Panel Margin 5 Custom", 2.2034, 1.1, 1.32822, 6.576527),
+    ("Gab3-1125-150", 1125, 150, 3.0, "Gabion Panel Margin 5 Custom", 2.2034, 1.1, 1.01261, 7.334809),
+    ("Gab5.2-1050-150", 1050, 150, 5.2, "Gabion Panel Margin 6 Custom", 2.5392, 1.1, 2.84477, 19.278727),
+    ("Gab5.2-1050-225", 1050, 225, 5.2, "Gabion Panel Margin 6 Custom", 2.5392, 1.1, 3.99058, 19.278727),
+    ("Gab5.2-1050-75", 1050, 75, 5.2, "Gabion Panel Margin 6 Custom", 2.5392, 1.1, 1.69896, 19.278727),
 ]
 
 # S00299 (`GabW1D2100-1275-450-4.5`) Bill of Materials, from the Supabase
@@ -117,7 +130,7 @@ class TestGabionPanelProxyPricing(TransactionCase):
         self.assertAlmostEqual(price, expected, places=4)
         self.assertAlmostEqual(price, 18.2954, delta=0.01)
 
-    def test_sample_of_the_245_matches_retail_within_a_cent(self):
+    def test_samples_of_all_six_categories_match_retail_within_a_cent(self):
         for code, height, width, gauge, category_name, markup, pickfee, wholesale, retail_ex in PROXIED_SAMPLE:
             with self.subTest(code=code):
                 category = self.env["product.category"].search(
@@ -148,8 +161,29 @@ class TestGabionPanelProxyPricing(TransactionCase):
         price = self.pricelist._get_product_price(product, 1.0)
         self.assertAlmostEqual(price, 4.0 * 1.5 + 2.0, places=4)
 
-    def test_panel_outside_the_two_categories_is_unchanged(self):
-        category = self._category("Gabion Panel Margin 3 Custom")
+    def test_each_extended_category_is_proxied(self):
+        # Margin 3-6 were added on 2026-11-30; each must now proxy a
+        # non-standard length the same way Margin 1/2 do.
+        for category_name in (
+            "Gabion Panel Margin 3 Custom",
+            "Gabion Panel Margin 4 Custom",
+            "Gabion Panel Margin 5 Custom",
+            "Gabion Panel Margin 6 Custom",
+        ):
+            with self.subTest(category=category_name):
+                category = self._category(category_name)
+                self._rule(category, 1.5, 1.1)
+                # Height 1125 is proxied to 1200; width 450 is standard.
+                wholesale = panel_weight(1125, 450, 4.5) * LANCOST_AU
+                product = self._product(
+                    "Gab4.5-1125-450", wholesale, category, 4.5, 1125, 450
+                )
+                price = self.pricelist._get_product_price(product, 1.0)
+                expected = panel_weight(1200, 450, 4.5) * LANCOST_AU * 2.5 + 1.1
+                self.assertAlmostEqual(price, expected, places=4)
+
+    def test_panel_outside_the_six_categories_is_unchanged(self):
+        category = self._category("Gabion Panels 6mm")
         self._rule(category, 1.3087, 1.1)
         product = self._product("Gab4.5-1275-450", 8.0, category, 4.5, 1275, 450)
         price = self.pricelist._get_product_price(product, 1.0)
