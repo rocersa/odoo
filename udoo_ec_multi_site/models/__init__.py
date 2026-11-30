@@ -5,3 +5,5 @@ from . import product_template
 from . import product_public_category
 from . import multi_website_product
 from . import product_product
+from . import website
+from . import res_config_settings
