@@ -1,0 +1,39 @@
+# -*- coding: utf-8 -*-
+{
+    "name": "Gabion Cut Plan to MRP (staging experiment)",
+    "version": "19.0.1.0.0",
+    "summary": "Turn a gabion cut plan into a visible, per-PO manufacturing order",
+    "description": """
+Gabion cut plan to MRP (staging experiment).
+
+The steel app keeps the cut optimiser (option C in the mapping doc). This
+module adds the Odoo half: panel dimensions, Panel saw and Edge wire work
+centres, a manufacture-if-possible read on a delivery, a per-PO manufacturing
+order for a cut group (the source panel is consumed, the wanted panels are
+produced, and the kept remainder is an offcut byproduct), and a global-demand
+planner.
+
+Nothing is auto-validated: a person marks the MO done. Staging only. The test
+script is gabion_cut/TESTING.md.
+""",
+    "author": "Rocersa",
+    "category": "Rocersa/Manufacturing",
+    "license": "AGPL-3",
+    "depends": [
+        "mrp",
+        "sale_mrp",
+        "stock",
+        "product",
+    ],
+    "data": [
+        "security/ir.model.access.csv",
+        "views/product_template_views.xml",
+        "views/stock_picking_views.xml",
+        "views/mrp_production_views.xml",
+        "views/gabion_cut_plan_views.xml",
+        "views/gabion_cut_demo_views.xml",
+        "views/menus.xml",
+    ],
+    "installable": True,
+    "application": False,
+}

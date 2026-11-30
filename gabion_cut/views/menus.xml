@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_gabion_cut_root"
+              name="Gabion Cut"
+              parent="mrp.menu_mrp_root"
+              sequence="90"
+              groups="mrp.group_mrp_user"/>
+
+    <menuitem id="menu_gabion_cut_plan"
+              name="Plan all open picks"
+              parent="menu_gabion_cut_root"
+              action="action_gabion_cut_global_plan"
+              sequence="10"/>
+
+    <menuitem id="menu_gabion_cut_demo"
+              name="Staging demo"
+              parent="menu_gabion_cut_root"
+              sequence="90"/>
+
+    <menuitem id="menu_gabion_cut_load_demo"
+              name="Load test data"
+              parent="menu_gabion_cut_demo"
+              action="action_gabion_cut_load_demo"
+              sequence="10"/>
+</odoo>
