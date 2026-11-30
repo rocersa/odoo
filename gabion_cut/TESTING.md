@@ -21,10 +21,13 @@ open picks against one panel.
 1. **Install.** Apps → search **Gabion Cut** → **Install**.
 2. **Load the data.** Manufacturing → **Gabion Cut** → **Staging demo** →
    **Load test data**.
-   Expect: *174 stocktake rows set at AUG/Stock; orders GAB-CUT-10194,
+   Expect: *174 stocktake rows set at <location>; orders GAB-CUT-10194,
    GAB-CUT-OFFCUT, GAB-CUT-DEMO-A/B ready.*
    This loads the reconciled 2026-10-29 AU panel count (41,846 panels) and
-   creates the demo parts, orders and picks.
+   creates the demo parts, orders and picks. The loader uses **Gabion1 AU**
+   when the build has it (a production-clone staging build, so `AUG/Stock`);
+   on an empty branch build it uses the current company and names its stock
+   location in the message.
 3. **The pick sees the cut.** Sales → Orders → **GAB-CUT-10194** → its
    delivery. Open the **Gabion Cut** tab.
    Expect:
@@ -92,8 +95,10 @@ Before pushing, the module was run on a local Odoo 19 database built from the
 - **Global**: DEMO-A takes 1 × 2100×750 and leaves the 1050×750; DEMO-B cuts its
   975×750 from that offcut, not from a second panel.
 
-The staging build may carry other open gabion picks; the plan will serve them
-too, but the 10194 MO still consumes one 1800×900 and produces 2 × 1800×375.
+The local run used the default company (`My Company`); a production-clone
+staging build uses Gabion1 AU. The staging build may carry other open gabion
+picks; the plan will serve them too, but the 10194 MO still consumes one
+1800×900 and produces 2 × 1800×375.
 
 ## Known limits (experiment code)
 
