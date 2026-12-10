@@ -52,6 +52,8 @@ open picks against one panel.
      instruction, with each output marked to its pick and any offcut marked
      `→ Stock`. The MO header also names the **Destination pick**.
    - The delivery still **waits** while the MO is open.
+   - The pick now shows a **Cut MOs (n)** smart button (top, with the other
+     counters) that opens the MOs made for this pick.
 5. **Complete the cut.** On the MO, click **Produce** / **Mark as Done**.
    Expect:
    - `AUG/Stock`: `1800×900` falls by 1; `1800×375` rises by 2.

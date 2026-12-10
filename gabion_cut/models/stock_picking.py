@@ -20,6 +20,32 @@ class StockPicking(models.Model):
         string="Cut Plan Preview",
         compute="_compute_gabion_cut",
     )
+    gabion_cut_mo_count = fields.Integer(
+        string="Cut MOs",
+        compute="_compute_gabion_cut_mo_count",
+    )
+
+    @api.depends("state")
+    def _compute_gabion_cut_mo_count(self):
+        Production = self.env["mrp.production"]
+        for picking in self:
+            picking.gabion_cut_mo_count = Production.search_count([
+                ("gabion_pick_id", "=", picking.id),
+                ("state", "!=", "cancel"),
+            ])
+
+    def action_gabion_cut_mos(self):
+        """Breadcrumb from the pick to the manufacturing orders made for it."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Cut MOs: %s" % self.name,
+            "res_model": "mrp.production",
+            "view_mode": "list,form",
+            "domain": [("gabion_pick_id", "=", self.id)],
+            "context": {"default_gabion_pick_id": self.id},
+            "target": "current",
+        }
 
     @api.depends("state", "move_ids.product_id", "move_ids.product_uom_qty",
                  "move_ids.quantity", "location_id")
