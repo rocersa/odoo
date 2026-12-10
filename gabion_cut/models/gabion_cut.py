@@ -530,7 +530,7 @@ class GabionCut(models.AbstractModel):
             picking_id, company_id, location_id
             source_id, source_qty
             outputs: [{product_id, qty}]
-            offcut: {product_id, qty} or None
+            offcuts: [{product_id, qty}]  (or a single `offcut` dict)
             cut_minutes, edge_minutes
             origin, plan_ref
         """
@@ -619,8 +619,14 @@ class GabionCut(models.AbstractModel):
                 group_name, picking_type, reference_ids,
             )
 
-        offcut = payload.get("offcut")
-        if offcut and offcut.get("qty"):
+        # One cut group can leave more than one offcut (a cut pattern per output
+        # line), so take a list; fall back to the single `offcut` key.
+        offcuts = payload.get("offcuts")
+        if offcuts is None:
+            offcuts = [payload["offcut"]] if payload.get("offcut") else []
+        for offcut in offcuts:
+            if not offcut or not offcut.get("qty"):
+                continue
             product = self.env["product.product"].browse(offcut["product_id"])
             self._add_finished_move(
                 mo, company, location, product, offcut["qty"],
@@ -715,7 +721,13 @@ class GabionCut(models.AbstractModel):
         mos = self.env["mrp.production"]
         for (picking_id, source_id), group in groups.items():
             picking = self.env["stock.picking"].browse(picking_id)
-            plan_ref = "CUT/%s" % picking.name
+            source = self.env["product.product"].browse(source_id)
+            # One reference per (picking, source). A single picking can need two
+            # source sizes, so a per-picking ref would make the second group look
+            # "already created" and skip it.
+            plan_ref = "CUT/%s/%s" % (
+                picking.name, source.default_code or source_id
+            )
             already = self.env["mrp.production"].search([
                 ("gabion_plan_ref", "=", plan_ref),
                 ("state", "not in", ("done", "cancel")),
@@ -727,14 +739,16 @@ class GabionCut(models.AbstractModel):
                 {"product_id": line["product_id"], "qty": line["qty_to_cut"]}
                 for line in group
             ]
-            offcut = None
+            # A group can leave one offcut per output line; record them all,
+            # summed by product (two lines can leave the same size).
+            offcut_qty = defaultdict(float)
             for line in group:
                 if line.get("offcut_id") and line.get("offcut_qty"):
-                    offcut = {
-                        "product_id": line["offcut_id"],
-                        "qty": line["offcut_qty"],
-                    }
-                    break
+                    offcut_qty[line["offcut_id"]] += line["offcut_qty"]
+            offcuts = [
+                {"product_id": product_id, "qty": qty}
+                for product_id, qty in offcut_qty.items()
+            ]
             pieces = sum(line.get("pieces_per_source", 1) for line in group) or 1
             source_qty = sum(line.get("source_qty", 0.0) for line in group)
             mo = self.create_cut_order({
@@ -744,11 +758,11 @@ class GabionCut(models.AbstractModel):
                 "source_id": source_id,
                 "source_qty": source_qty,
                 "outputs": outputs,
-                "offcut": offcut,
+                "offcuts": offcuts,
                 "cut_minutes": max(1.0, source_qty * pieces * 0.5),
                 "edge_minutes": max(1.0, 2.0 * len(outputs)),
                 "origin": picking.sale_id.name or picking.origin or picking.name,
-                "plan_ref": "CUT/%s" % picking.name,
+                "plan_ref": plan_ref,
             })
             mos |= mo
         return mos
