@@ -17,6 +17,11 @@ class MrpProduction(models.Model):
         compute="_compute_gabion_is_cut",
         store=True,
     )
+    cut_line_ids = fields.One2many(
+        "gabion.cut.line",
+        "production_id",
+        string="Cut lines",
+    )
 
     @api.depends("gabion_plan_ref")
     def _compute_gabion_is_cut(self):

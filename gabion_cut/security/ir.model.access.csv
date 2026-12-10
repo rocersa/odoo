@@ -2,3 +2,4 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_gabion_cut_plan,access.gabion.cut.plan,model_gabion_cut_plan,base.group_user,1,1,1,1
 access_gabion_cut_plan_line,access.gabion.cut.plan.line,model_gabion_cut_plan_line,base.group_user,1,1,1,1
 access_gabion_cut_demo,access.gabion.cut.demo,model_gabion_cut_demo,base.group_user,1,1,1,1
+access_gabion_cut_line,access.gabion.cut.line,model_gabion_cut_line,base.group_user,1,1,1,1

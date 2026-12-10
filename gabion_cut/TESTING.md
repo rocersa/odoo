@@ -47,6 +47,8 @@ open picks against one panel.
    - Components: `Gab4.5-1800-900` × 1.
    - Finished: `Gab4.5-1800-375` × 2.
    - Work order: one **Cut** with a planned time > 0.
+   - **Cut lines** tab: one row per cut pattern, e.g.
+     `1 × Gab4.5-1800-900 → 2 × Gab4.5-1800-375` (the shop-floor instruction).
    - The delivery still **waits** while the MO is open.
 5. **Complete the cut.** On the MO, click **Produce** / **Mark as Done**.
    Expect:

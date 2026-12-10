@@ -11,6 +11,7 @@ stays in the steel app; Odoo records the result as a visible, per-PO MO.
 |---|---|
 | Panel dimensions (`gauge`, `length`, `height`) parsed from the code | `product.template` / `product.product` |
 | One **Cut** work centre and one **Cut** work order per MO | `mrp.workcenter` / `mrp.workorder` |
+| Per-cut shop-floor instructions on the MO (`sources × source → part + offcut`) | MO **Cut lines** tab |
 | Manufacture-if-possible read on a delivery | `stock.picking.gabion_cut_*` |
 | One MO per cut group, for the pick's PO | `gabion.cut.create_cut_order()` |
 | Global-demand bias across all open picks (+ quotations at a weight) | `gabion.cut.plan_all()` |

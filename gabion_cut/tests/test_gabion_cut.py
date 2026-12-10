@@ -162,6 +162,10 @@ class TestGabionCut(TransactionCase):
         self.assertEqual(mo.move_finished_ids.product_uom_qty, 2)
         self.assertEqual(len(mo.workorder_ids), 1)
         self.assertEqual(mo.workorder_ids.mapped("name"), ["Cut"])
+        self.assertEqual(len(mo.cut_line_ids), 1)
+        self.assertEqual(mo.cut_line_ids.source_id, self.source_1800_900)
+        self.assertEqual(mo.cut_line_ids.output_id, self.part_1800_375)
+        self.assertIn("1800-900", mo.cut_line_ids.pattern)
         delivery_move = picking.move_ids.filtered(
             lambda move: move.product_id == self.part_1800_375
         )

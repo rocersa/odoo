@@ -531,6 +531,8 @@ class GabionCut(models.AbstractModel):
             source_id, source_qty
             outputs: [{product_id, qty}]
             offcuts: [{product_id, qty}]  (or a single `offcut` dict)
+            cut_lines: [{source_id, source_qty, pieces_per_source,
+                         output_id, output_qty, offcut_id, offcut_qty}]
             cut_minutes, edge_minutes
             origin, plan_ref
         """
@@ -633,6 +635,7 @@ class GabionCut(models.AbstractModel):
                 self.env["stock.move"], group_name, picking_type, reference_ids,
             )
 
+        self._create_cut_lines(mo, payload, source, outputs)
         self._create_workorders(
             mo,
             payload.get("cut_minutes") or 1.0,
@@ -640,6 +643,40 @@ class GabionCut(models.AbstractModel):
         )
         mo.action_assign()
         return mo
+
+    @api.model
+    def _create_cut_lines(self, mo, payload, source, outputs):
+        """Record each cut pattern on the MO for the shop floor.
+
+        One row per source-to-output cut, carrying the offcut it leaves, so the
+        MO shows "8 × 2100x1050 → 16 × 1050x750 + 8 × 1050x450 (2-up)" instead
+        of a flat main-product/by-product list.
+        """
+        raw = payload.get("cut_lines")
+        if not raw:
+            main = outputs[0]
+            offcuts = payload.get("offcuts") or []
+            raw = [{
+                "source_id": source.id,
+                "source_qty": payload.get("source_qty", 0.0),
+                "pieces_per_source": payload.get("pieces_per_source") or 0,
+                "output_id": main["product_id"],
+                "output_qty": main["qty"],
+                "offcut_id": offcuts[0]["product_id"] if offcuts else False,
+                "offcut_qty": offcuts[0]["qty"] if offcuts else 0.0,
+            }]
+        for sequence, line in enumerate(raw, start=10):
+            self.env["gabion.cut.line"].create({
+                "production_id": mo.id,
+                "sequence": sequence,
+                "source_id": line["source_id"],
+                "source_qty": line["source_qty"],
+                "pieces_per_source": line.get("pieces_per_source") or 0,
+                "output_id": line["output_id"],
+                "output_qty": line["output_qty"],
+                "offcut_id": line.get("offcut_id") or False,
+                "offcut_qty": line.get("offcut_qty") or 0.0,
+            })
 
     @api.model
     def _add_finished_move(self, mo, company, location, product, qty,
@@ -735,6 +772,16 @@ class GabionCut(models.AbstractModel):
                 {"product_id": product_id, "qty": qty}
                 for product_id, qty in offcut_qty.items()
             ]
+            # One cut line per plan line (cut pattern), for the shop-floor tab.
+            cut_lines = [{
+                "source_id": source_id,
+                "source_qty": line.get("source_qty", 0.0),
+                "pieces_per_source": line.get("pieces_per_source") or 0,
+                "output_id": line["product_id"],
+                "output_qty": line["qty_to_cut"],
+                "offcut_id": line.get("offcut_id") or False,
+                "offcut_qty": line.get("offcut_qty") or 0.0,
+            } for line in group]
             pieces = sum(line.get("pieces_per_source", 1) for line in group) or 1
             source_qty = sum(line.get("source_qty", 0.0) for line in group)
             mo = self.create_cut_order({
@@ -745,6 +792,7 @@ class GabionCut(models.AbstractModel):
                 "source_qty": source_qty,
                 "outputs": outputs,
                 "offcuts": offcuts,
+                "cut_lines": cut_lines,
                 "cut_minutes": max(1.0, source_qty * pieces * 0.5),
                 "edge_minutes": max(1.0, 2.0 * len(outputs)),
                 "origin": picking.sale_id.name or picking.origin or picking.name,
