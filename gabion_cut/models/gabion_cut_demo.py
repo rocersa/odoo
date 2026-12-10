@@ -132,22 +132,66 @@ class GabionCutDemo(models.TransientModel):
         return location
 
     @api.model
+    def _demo_carrier(self, company):
+        """A zero-cost delivery method for the demo orders.
+
+        Production installs `sale_shipping_guard`, which refuses to confirm a
+        physical order with no carrier. The seed sets this one so the demo order
+        confirms on a production-clone build (and on an empty build without the
+        guard it is simply an unused delivery method).
+        """
+        if "delivery.carrier" not in self.env:
+            return None
+        carrier = self.env["delivery.carrier"].search(
+            [("name", "=", "Gabion Cut Demo")], limit=1
+        )
+        if carrier:
+            return carrier
+        product = self.env["product.product"].search(
+            [("default_code", "=", "GAB-CUT-DELIVERY")], limit=1
+        )
+        if not product:
+            product = self.env["product.product"].create({
+                "name": "Gabion Cut Delivery",
+                "default_code": "GAB-CUT-DELIVERY",
+                "type": "service",
+                "sale_ok": True,
+                "purchase_ok": False,
+                "list_price": 0.0,
+            })
+        return self.env["delivery.carrier"].create({
+            "name": "Gabion Cut Demo",
+            "delivery_type": "fixed",
+            "fixed_price": 0.0,
+            "product_id": product.id,
+            "company_id": company.id,
+        })
+
+    @api.model
     def _sale_order(self, ref, lines, customer, company):
         order = self.env["sale.order"].search(
             [("client_order_ref", "=", ref)], limit=1
         )
-        if order:
-            return order
-        order = self.env["sale.order"].create({
-            "partner_id": customer.id,
-            "client_order_ref": ref,
-            "company_id": company.id,
-            "order_line": [(0, 0, {
-                "product_id": product.id,
-                "product_uom_qty": qty,
-            }) for product, qty in lines],
-        })
-        order.action_confirm()
+        if not order:
+            order = self.env["sale.order"].create({
+                "partner_id": customer.id,
+                "client_order_ref": ref,
+                "company_id": company.id,
+                "order_line": [(0, 0, {
+                    "product_id": product.id,
+                    "product_uom_qty": qty,
+                }) for product, qty in lines],
+            })
+        # `sale_shipping_guard` refuses a physical order with no carrier.
+        carrier = self._demo_carrier(company)
+        if carrier and not order.carrier_id:
+            order.carrier_id = carrier
+        if order.state == "draft":
+            order.action_confirm()
+        # `sale_pick_on_payment` holds the delivery until the order is paid or
+        # released by hand; a staging demo has no payment, so release it.
+        if not order.picking_ids and hasattr(order, "_sale_pick_create_delivery"):
+            order._sale_pick_create_delivery(manual=True)
         return order
 
     @api.model

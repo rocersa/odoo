@@ -28,6 +28,11 @@ open picks against one panel.
    when the build has it (a production-clone staging build, so `AUG/Stock`);
    on an empty branch build it uses the current company and names its stock
    location in the message.
+   The production guards are active on a clone build: `sale_shipping_guard`
+   blocks a physical order with no carrier, and `sale_pick_on_payment` holds the
+   delivery until payment. The loader sets a zero-cost **Gabion Cut Demo**
+   delivery method and releases the delivery by hand, so the demo picks exist
+   without a payment.
 3. **The pick sees the cut.** Sales → Orders → **GAB-CUT-10194** → its
    delivery. Open the **Gabion Cut** tab.
    Expect:
