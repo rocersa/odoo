@@ -22,6 +22,13 @@ class MrpProduction(models.Model):
         "production_id",
         string="Cut lines",
     )
+    gabion_pick_id = fields.Many2one(
+        "stock.picking",
+        string="Destination pick",
+        copy=False,
+        readonly=True,
+        help="The delivery this cut MO supplies; its offcuts go back to stock.",
+    )
 
     @api.depends("gabion_plan_ref")
     def _compute_gabion_is_cut(self):

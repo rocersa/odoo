@@ -576,6 +576,7 @@ class GabionCut(models.AbstractModel):
             "reference_ids": [(6, 0, reference_ids)],
             "production_group_id": group.id,
             "gabion_plan_ref": payload.get("plan_ref") or picking.name,
+            "gabion_pick_id": picking.id,
         })
 
         # Raw move: the source panel is consumed from stock.
@@ -665,10 +666,12 @@ class GabionCut(models.AbstractModel):
                 "offcut_id": offcuts[0]["product_id"] if offcuts else False,
                 "offcut_qty": offcuts[0]["qty"] if offcuts else 0.0,
             }]
+        picking_id = payload.get("picking_id") or False
         for sequence, line in enumerate(raw, start=10):
             self.env["gabion.cut.line"].create({
                 "production_id": mo.id,
                 "sequence": sequence,
+                "picking_id": picking_id,
                 "source_id": line["source_id"],
                 "source_qty": line["source_qty"],
                 "pieces_per_source": line.get("pieces_per_source") or 0,

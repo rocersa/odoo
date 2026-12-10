@@ -12,6 +12,10 @@ class GabionCutLine(models.Model):
         "mrp.production", required=True, ondelete="cascade", index=True
     )
     sequence = fields.Integer(default=10)
+    picking_id = fields.Many2one(
+        "stock.picking", string="Output to", readonly=True,
+        help="The delivery this cut's output belongs to; the offcut goes to stock.",
+    )
     source_id = fields.Many2one("product.product", string="Source panel", readonly=True)
     source_qty = fields.Float(string="Sources", readonly=True)
     pieces_per_source = fields.Integer(string="Parts per source", readonly=True)
@@ -27,7 +31,7 @@ class GabionCutLine(models.Model):
 
     @api.depends(
         "source_id.default_code", "source_id.display_name", "source_qty",
-        "pieces_per_source",
+        "pieces_per_source", "picking_id.name",
         "output_id.default_code", "output_id.display_name", "output_qty",
         "offcut_id.default_code", "offcut_id.display_name", "offcut_qty",
     )
@@ -35,12 +39,13 @@ class GabionCutLine(models.Model):
         for line in self:
             source = line.source_id.default_code or line.source_id.display_name or "?"
             output = line.output_id.default_code or line.output_id.display_name or "?"
-            text = "%g × %s → %g × %s" % (
-                line.source_qty, source, line.output_qty, output
+            destination = line.picking_id.name or "Stock"
+            text = "%g × %s → %g × %s → %s" % (
+                line.source_qty, source, line.output_qty, output, destination
             )
             if line.offcut_id:
                 offcut = line.offcut_id.default_code or line.offcut_id.display_name or "?"
-                text += " + %g × %s" % (line.offcut_qty, offcut)
+                text += " + %g × %s → Stock" % (line.offcut_qty, offcut)
             if line.pieces_per_source > 1:
                 text += " (%d-up)" % line.pieces_per_source
             line.pattern = text

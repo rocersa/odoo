@@ -48,7 +48,9 @@ open picks against one panel.
    - Finished: `Gab4.5-1800-375` × 2.
    - Work order: one **Cut** with a planned time > 0.
    - **Cut lines** tab: one row per cut pattern, e.g.
-     `1 × Gab4.5-1800-900 → 2 × Gab4.5-1800-375` (the shop-floor instruction).
+     `1 × Gab4.5-1800-900 → 2 × Gab4.5-1800-375 → <pick>` — the shop-floor
+     instruction, with each output marked to its pick and any offcut marked
+     `→ Stock`. The MO header also names the **Destination pick**.
    - The delivery still **waits** while the MO is open.
 5. **Complete the cut.** On the MO, click **Produce** / **Mark as Done**.
    Expect:
