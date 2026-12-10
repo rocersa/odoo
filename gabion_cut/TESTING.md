@@ -46,8 +46,7 @@ open picks against one panel.
    - Source document / sale order = that order.
    - Components: `Gab4.5-1800-900` × 1.
    - Finished: `Gab4.5-1800-375` × 2.
-   - Work orders: **Cut** (Panel saw) and **Edge** (Edge wire), both with a
-     planned time > 0.
+   - Work order: one **Cut** with a planned time > 0.
    - The delivery still **waits** while the MO is open.
 5. **Complete the cut.** On the MO, click **Produce** / **Mark as Done**.
    Expect:

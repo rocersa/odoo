@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Gabion Cut Plan to MRP (staging experiment)",
-    "version": "19.0.1.0.5",
+    "version": "19.0.1.0.6",
     "summary": "Turn a gabion cut plan into a visible, per-PO manufacturing order",
     "description": """
 Gabion cut plan to MRP (staging experiment).
 
 The steel app keeps the cut optimiser (option C in the mapping doc). This
-module adds the Odoo half: panel dimensions, Panel saw and Edge wire work
-centres, a manufacture-if-possible read on a delivery, a per-PO manufacturing
+module adds the Odoo half: panel dimensions, a single Cut work centre and work
+order, a manufacture-if-possible read on a delivery, a per-PO manufacturing
 order for a cut group (the source panel is consumed, the wanted panels are
 produced, and the kept remainder is an offcut byproduct), and a global-demand
 planner.

@@ -10,7 +10,7 @@ stays in the steel app; Odoo records the result as a visible, per-PO MO.
 | Piece | Where |
 |---|---|
 | Panel dimensions (`gauge`, `length`, `height`) parsed from the code | `product.template` / `product.product` |
-| **Panel saw** and **Edge wire** work centres; Cut and Edge work orders | `mrp.workcenter` / `mrp.workorder` |
+| One **Cut** work centre and one **Cut** work order per MO | `mrp.workcenter` / `mrp.workorder` |
 | Manufacture-if-possible read on a delivery | `stock.picking.gabion_cut_*` |
 | One MO per cut group, for the pick's PO | `gabion.cut.create_cut_order()` |
 | Global-demand bias across all open picks (+ quotations at a weight) | `gabion.cut.plan_all()` |
@@ -27,7 +27,8 @@ stays in the steel app; Odoo records the result as a visible, per-PO MO.
   delivery move is linked through `move_dest_ids`, so its `move_orig_ids`
   traces to the MO and it waits until the MO is done.
 - A kept remainder is a finished byproduct move for the offcut product.
-- Work orders: **Cut** on Panel saw, **Edge** on Edge wire.
+- Work order: one **Cut** operation (the saw and edge time estimates are
+  combined into its planned duration).
 
 Nothing auto-validates. The MO is left confirmed for a person to produce.
 

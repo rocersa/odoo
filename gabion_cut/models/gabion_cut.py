@@ -664,51 +664,37 @@ class GabionCut(models.AbstractModel):
 
     @api.model
     def _create_workorders(self, mo, cut_minutes, edge_minutes):
-        centres = self._workcentres(mo.company_id)
-        values = [
-            {
-                "production_id": mo.id,
-                "workcenter_id": centres["cut"].id,
-                "name": "Cut",
-                "sequence": 10,
-                "duration_expected": cut_minutes,
-            },
-            {
-                "production_id": mo.id,
-                "workcenter_id": centres["edge"].id,
-                "name": "Edge",
-                "sequence": 20,
-                "duration_expected": edge_minutes,
-            },
-        ]
-        self.env["mrp.workorder"].create(values)
+        # One operation, "Cut". The yard treats the saw cut and the edge run as
+        # one cut, so the MO shows a single work order; the two time estimates
+        # are added into its planned duration.
+        self.env["mrp.workorder"].create({
+            "production_id": mo.id,
+            "workcenter_id": self._workcentre(mo.company_id).id,
+            "name": "Cut",
+            "sequence": 10,
+            "duration_expected": cut_minutes + edge_minutes,
+        })
 
     @api.model
-    def _workcentres(self, company):
+    def _workcentre(self, company):
+        """The single "Cut" work centre, reusing an older one if it exists."""
         Workcenter = self.env["mrp.workcenter"]
-        cut = Workcenter.search([
-            ("name", "=", "Panel saw"),
-            "|", ("company_id", "=", company.id), ("company_id", "=", False),
-        ], limit=1)
-        edge = Workcenter.search([
-            ("name", "=", "Edge wire"),
-            "|", ("company_id", "=", company.id), ("company_id", "=", False),
-        ], limit=1)
-        if not cut:
-            cut = Workcenter.create({
-                "name": "Panel saw",
+        domain = ["|", ("company_id", "=", company.id), ("company_id", "=", False)]
+        centre = Workcenter.search([("name", "=", "Cut")] + domain, limit=1)
+        if not centre:
+            # Reuse the existing panel-saw resource rather than orphaning it, and
+            # give it the single Cut identity the yard now sees.
+            centre = Workcenter.search([("name", "=", "Panel saw")] + domain, limit=1)
+        if not centre:
+            return Workcenter.create({
+                "name": "Cut",
                 "code": "CUT",
                 "company_id": company.id,
                 "costs_hour": 60.0,
             })
-        if not edge:
-            edge = Workcenter.create({
-                "name": "Edge wire",
-                "code": "EDGE",
-                "company_id": company.id,
-                "costs_hour": 45.0,
-            })
-        return {"cut": cut, "edge": edge}
+        if centre.name != "Cut":
+            centre.name = "Cut"
+        return centre
 
     @api.model
     def create_from_plan(self, lines):
