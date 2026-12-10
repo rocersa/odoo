@@ -545,6 +545,28 @@ class GabionCut(models.AbstractModel):
         if not company.gabion_cut_enabled:
             raise UserError("The Gabion cut plan is not enabled for this company.")
         location = self.env["stock.location"].browse(payload["location_id"])
+        # Multi-step manufacturing (Pick components -> Manufacture -> Store):
+        # consume from the pre-production input, produce to the post-production
+        # output, and create the component transfer from stock. With 1-step,
+        # everything stays on the stock location as before.
+        warehouse = picking.picking_type_id.warehouse_id or location.warehouse_id
+        multi_step = bool(
+            warehouse
+            and warehouse.manufacture_steps != "mrp_one_step"
+            and warehouse.pbm_loc_id
+        )
+        if multi_step:
+            input_location = warehouse.pbm_loc_id
+            output_location = (
+                warehouse.sam_loc_id
+                if warehouse.manufacture_steps == "pbm_sam" and warehouse.sam_loc_id
+                else warehouse.lot_stock_id
+            )
+            stock_location = warehouse.lot_stock_id or location
+        else:
+            input_location = location
+            output_location = location
+            stock_location = location
         source = self.env["product.product"].browse(payload["source_id"])
         outputs = payload.get("outputs") or []
         if not outputs:
@@ -573,8 +595,8 @@ class GabionCut(models.AbstractModel):
             "product_uom_id": main_product.uom_id.id,
             "bom_id": False,
             "picking_type_id": picking_type.id,
-            "location_src_id": location.id,
-            "location_dest_id": location.id,
+            "location_src_id": input_location.id,
+            "location_dest_id": output_location.id,
             "origin": group_name,
             "date_start": now,
             "date_finished": now + timedelta(hours=1),
@@ -585,20 +607,20 @@ class GabionCut(models.AbstractModel):
             "gabion_pick_id": picking.id,
         })
 
-        # Raw move: the source panel is consumed from stock.
-        self.env["stock.move"].create({
+        # Raw move: the source panel is consumed from the input location.
+        raw_move = self.env["stock.move"].create({
             "origin": group_name,
             "product_id": source.id,
             "product_uom_qty": payload["source_qty"],
             "product_uom": source.uom_id.id,
-            "location_id": location.id,
+            "location_id": input_location.id,
             "location_dest_id": production_location.id,
             "raw_material_production_id": mo.id,
             "picking_type_id": picking_type.id,
             "origin": group_name,
             "company_id": company.id,
             "reference_ids": [(6, 0, reference_ids)],
-            "warehouse_id": location.warehouse_id.id,
+            "warehouse_id": input_location.warehouse_id.id,
         })
 
         # Confirm the MO before adding manual finished moves. In draft, Odoo's
@@ -606,14 +628,27 @@ class GabionCut(models.AbstractModel):
         # and deletes any manual one; a confirmed MO keeps them.
         mo.action_confirm()
 
-        # Finished moves: link the main output to the delivery, then add the
-        # extra outputs and the kept offcut as more finished moves.
+        # Multi-step: generate the Pick Components transfer stock -> input and
+        # chain it to the MO's raw move, so the source panels are picked from
+        # stock when the MO is created.
+        if multi_step:
+            self._create_component_pick(
+                mo, warehouse, source, payload["source_qty"], raw_move, group_name
+            )
+
+        # Finished moves go to the output location. With 1-step we chain them
+        # straight to the delivery move; with multi-step the store step carries
+        # them back to stock and the delivery picks from there, so no direct
+        # chain (a chain across the store location would be wrong).
+        link_delivery = not multi_step
         for output in outputs:
             product = self.env["product.product"].browse(output["product_id"])
-            delivery_moves = picking.move_ids.filtered(
-                lambda move, p=product: move.product_id == p
-                and move.state not in ("done", "cancel")
-            )
+            delivery_moves = self.env["stock.move"]
+            if link_delivery:
+                delivery_moves = picking.move_ids.filtered(
+                    lambda move, p=product: move.product_id == p
+                    and move.state not in ("done", "cancel")
+                )
             main_moves = mo.move_finished_ids.filtered(
                 lambda move, p=product: move.product_id == p
             )
@@ -624,8 +659,8 @@ class GabionCut(models.AbstractModel):
                     })
                 continue
             self._add_finished_move(
-                mo, company, location, product, output["qty"], delivery_moves,
-                group_name, picking_type, reference_ids,
+                mo, company, output_location, product, output["qty"],
+                delivery_moves, group_name, picking_type, reference_ids,
             )
 
         # One cut group can leave more than one offcut (a cut pattern per output
@@ -637,8 +672,9 @@ class GabionCut(models.AbstractModel):
             if not offcut or not offcut.get("qty"):
                 continue
             product = self.env["product.product"].browse(offcut["product_id"])
+            # Offcuts (by-products) go back to stock, not to the output staging.
             self._add_finished_move(
-                mo, company, location, product, offcut["qty"],
+                mo, company, stock_location, product, offcut["qty"],
                 self.env["stock.move"], group_name, picking_type, reference_ids,
             )
 
@@ -650,6 +686,41 @@ class GabionCut(models.AbstractModel):
         )
         mo.action_assign()
         return mo
+
+    @api.model
+    def _create_component_pick(self, mo, warehouse, source, qty, raw_move, origin):
+        """Create the Pick Components transfer Stock -> Pre-Production.
+
+        Multi-step manufacturing normally generates this for a BoM-driven MO.
+        Our cut MO is BoM-less with hand-made moves, so the module creates the
+        transfer itself and chains it to the MO's raw move.
+        """
+        ptype = warehouse.pbm_type_id
+        stock_loc = warehouse.lot_stock_id
+        input_loc = warehouse.pbm_loc_id
+        if not (ptype and stock_loc and input_loc):
+            return self.env["stock.picking"]
+        picking = self.env["stock.picking"].create({
+            "picking_type_id": ptype.id,
+            "location_id": stock_loc.id,
+            "location_dest_id": input_loc.id,
+            "origin": origin,
+            "company_id": mo.company_id.id,
+            "move_ids": [(0, 0, {
+                "name": source.display_name,
+                "product_id": source.id,
+                "product_uom_qty": qty,
+                "product_uom": source.uom_id.id,
+                "location_id": stock_loc.id,
+                "location_dest_id": input_loc.id,
+                "company_id": mo.company_id.id,
+                "origin": origin,
+                "move_dest_ids": [(4, raw_move.id)],
+            })],
+        })
+        picking.action_confirm()
+        picking.action_assign()
+        return picking
 
     @api.model
     def _create_cut_lines(self, mo, payload, source, outputs):

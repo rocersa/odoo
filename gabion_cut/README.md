@@ -31,6 +31,10 @@ stays in the steel app; Odoo records the result as a visible, per-PO MO.
 - A kept remainder is a finished byproduct move for the offcut product.
 - Work order: one **Cut** operation (the saw and edge time estimates are
   combined into its planned duration).
+- Multi-step manufacturing (3-step): a **Pick Components** transfer
+  Stock → Pre-Production is created with the MO and chained to its raw move;
+  the MO consumes Pre-Production and produces to Post-Production, the Store
+  step returns panels to Stock, and offcut by-products go straight to Stock.
 
 Nothing auto-validates. The MO is left confirmed for a person to produce.
 

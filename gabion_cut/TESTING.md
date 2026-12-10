@@ -50,6 +50,8 @@ open picks against one panel.
    - Components: `Gab4.5-1800-900` × 1.
    - Finished: `Gab4.5-1800-375` × 2.
    - Work order: one **Cut** with a planned time > 0.
+   - With 3-step manufacturing: a **Pick Components** transfer
+     (Stock → Pre-Production) is created and assigned; the MO waits for it.
    - **Cut lines** tab: one row per cut pattern, e.g.
      `1 × Gab4.5-1800-900 → 2 × Gab4.5-1800-375 → <pick>` — the shop-floor
      instruction, with each output marked to its pick and any offcut marked
