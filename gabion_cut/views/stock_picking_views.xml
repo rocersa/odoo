@@ -7,11 +7,11 @@
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_confirm']" position="after">
                 <button name="action_gabion_plan" type="object" string="Cut plan"
-                        invisible="state in ('done', 'cancel') or picking_type_code != 'outgoing'"
+                        invisible="state in ('done', 'cancel') or picking_type_code in ('incoming', 'mrp_operation')"
                         groups="base.group_user"/>
                 <button name="action_gabion_create_cut_orders" type="object"
                         string="Create cut MOs"
-                        invisible="state in ('done', 'cancel') or picking_type_code != 'outgoing'"
+                        invisible="state in ('done', 'cancel') or picking_type_code in ('incoming', 'mrp_operation')"
                         groups="base.group_user"/>
             </xpath>
             <xpath expr="//page[@name='extra']" position="before">

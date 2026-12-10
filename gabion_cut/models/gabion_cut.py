@@ -130,7 +130,7 @@ class GabionCut(models.AbstractModel):
         pickings = self.env["stock.picking"].search([
             ("company_id", "=", company.id),
             ("state", "in", OPEN_PICKING_STATES),
-            ("picking_type_code", "=", "outgoing"),
+            ("picking_type_code", "in", ("outgoing", "internal")),
         ])
         for picking in pickings:
             for move in picking.move_ids:
@@ -518,7 +518,7 @@ class GabionCut(models.AbstractModel):
         pickings = self.env["stock.picking"].search([
             ("company_id", "=", company.id),
             ("state", "in", OPEN_PICKING_STATES),
-            ("picking_type_code", "=", "outgoing"),
+            ("picking_type_code", "in", ("outgoing", "internal")),
         ])
         return self._plan(pickings, company, location=location)
 
