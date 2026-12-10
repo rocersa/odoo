@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mrp_production_form_gabion_cut" model="ir.ui.view">
+        <field name="name">mrp.production.form.gabion.cut</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='miscellaneous']//field[@name='origin']" position="after">
+                <field name="gabion_is_cut" invisible="1"/>
+                <field name="gabion_pick_id" invisible="not gabion_is_cut"/>
+                <field name="gabion_plan_ref" invisible="not gabion_is_cut"/>
+            </xpath>
+            <xpath expr="//page[@name='miscellaneous']" position="before">
+                <page string="Cut lines" name="gabion_cut_lines" invisible="not gabion_is_cut">
+                    <field name="cut_line_ids" readonly="1">
+                        <list string="Cut lines" create="0" delete="0">
+                            <field name="pattern" string="Cut instruction"/>
+                            <field name="source_qty" string="Sources"/>
+                            <field name="pieces_per_source" string="Parts/source"/>
+                            <field name="output_qty" string="Output qty"/>
+                            <field name="offcut_qty" string="Offcut qty"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

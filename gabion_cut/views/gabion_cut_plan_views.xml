@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="gabion_cut_plan_form" model="ir.ui.view">
+        <field name="name">gabion.cut.plan.form</field>
+        <field name="model">gabion.cut.plan</field>
+        <field name="arch" type="xml">
+            <form string="Gabion Cut Plan">
+                <header>
+                    <button name="action_compute" type="object" string="Recompute"/>
+                    <button name="action_create_orders" type="object" string="Create MOs"
+                            class="oe_highlight"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="scope"/>
+                        <field name="picking_id" invisible="scope == 'all'"/>
+                        <field name="company_id"/>
+                        <field name="location_id"/>
+                    </group>
+                    <field name="summary" class="fw-bold"/>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="picking_id"/>
+                            <field name="product_id"/>
+                            <field name="qty_needed"/>
+                            <field name="qty_from_stock"/>
+                            <field name="qty_to_cut"/>
+                            <field name="source_id"/>
+                            <field name="source_qty"/>
+                            <field name="pieces_per_source"/>
+                            <field name="offcut_code"/>
+                            <field name="offcut_qty"/>
+                            <field name="score"/>
+                            <field name="serves"/>
+                            <field name="note"/>
+                        </list>
+                    </field>
+                    <separator string="Preview"/>
+                    <field name="preview" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_gabion_cut_global_plan" model="ir.actions.server">
+        <field name="name">Plan all open picks</field>
+        <field name="model_id" ref="model_gabion_cut_plan"/>
+        <field name="state">code</field>
+        <field name="code">action = env['gabion.cut.plan'].action_open_global()</field>
+    </record>
+</odoo>

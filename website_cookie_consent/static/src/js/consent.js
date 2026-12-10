@@ -11,6 +11,7 @@
     var initialised = false;
     var options = {};
     var banner = null;
+    var posthogClients = [];
 
     function readCookie(name) {
         var prefix = name + '=';
@@ -87,6 +88,63 @@
         try { global.sessionStorage.removeItem(PENDING_GCLID); } catch (e) { /* blocked */ }
     }
 
+    // PostHog runs on every visit. With cookieless_mode `on_reject` a visitor
+    // who rejects or has not decided still produces anonymous pageviews, with
+    // no cookie and no localStorage; accepting upgrades the same client to full
+    // persistence. The surface passes `posthogOptions()` to posthog.init and
+    // then calls `attachPostHog()` so the banner's choice drives the client.
+    function posthogOptions() {
+        var granted = !STATE.required || !!STATE.analytics;
+        return {
+            cookieless_mode: 'on_reject',
+            // Undecided/rejected starts opted out: cookieless events, nothing
+            // stored. An accepted visitor starts opted in, so a returning visit
+            // keeps full attribution across sessions.
+            opt_out_capturing_by_default: !granted
+        };
+    }
+
+    function syncPostHog(instance) {
+        if (!instance) return;
+        var granted = !STATE.required || !!STATE.analytics;
+        try {
+            if (granted) {
+                if (typeof instance.opt_in_capturing === 'function') {
+                    // Suppress the default `$opt_in` event; the choice is not
+                    // product behaviour.
+                    instance.opt_in_capturing({ captureEventName: false });
+                }
+                return;
+            }
+            // Not granted: stay in cookieless mode and store nothing. Only a
+            // client that was granted earlier on this page needs turning off;
+            // clear the stored choice so a rejection leaves no PostHog data.
+            if (typeof instance.get_explicit_consent_status === 'function' &&
+                    instance.get_explicit_consent_status() === 'granted') {
+                if (typeof instance.opt_out_capturing === 'function') instance.opt_out_capturing();
+                if (typeof instance.clear_opt_in_out_capturing === 'function') {
+                    instance.clear_opt_in_out_capturing();
+                }
+            }
+        } catch (e) { /* a broken client must not break the page */ }
+    }
+
+    function attachPostHog(instance) {
+        if (!instance) return null;
+        if (posthogClients.indexOf(instance) === -1) posthogClients.push(instance);
+        syncPostHog(instance);
+        return instance;
+    }
+
+    function syncPostHogs() {
+        for (var i = 0; i < posthogClients.length; i++) syncPostHog(posthogClients[i]);
+        // The WordPress loader swaps the global stub for the real client once
+        // posthog-js arrives, so sync whatever the global is at choice time.
+        if (global.posthog && posthogClients.indexOf(global.posthog) === -1) {
+            syncPostHog(global.posthog);
+        }
+    }
+
     function fire() {
         for (var i = 0; i < loaders.analytics.length; i++) {
             if (STATE.analytics) runLoader(loaders.analytics[i]);
@@ -108,6 +166,7 @@
 
     function snapshot() {
         return {
+            initialised: initialised,
             required: STATE.required,
             decided: STATE.decided,
             analytics: !!STATE.analytics,
@@ -124,6 +183,7 @@
         writeCookie(serialise(STATE));
         gtagUpdate(STATE);
         closeBanner();
+        syncPostHogs();
         fire();
         notifyOdoo();
     }
@@ -329,6 +389,8 @@
         rejectAll: rejectAll,
         save: save,
         open: open,
+        posthogOptions: posthogOptions,
+        attachPostHog: attachPostHog,
         apex: function () { return options.apex || apexOf(global.location.hostname); }
     };
 

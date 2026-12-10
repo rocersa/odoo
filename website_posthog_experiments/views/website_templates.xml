@@ -7,13 +7,34 @@
                 <script id="posthog_config">
                     (function () {
                         var apiHost = '<t t-out="website.posthog_host or 'https://us.i.posthog.com'"/>'.replace(/\/$/, '');
-                        function initPostHog() {
+                        // PostHog loads for everyone. Where consent is required
+                        // (UK) it starts cookieless: a visitor who rejects or
+                        // has not decided is measured anonymously with nothing
+                        // stored, and accepting upgrades the same client. Wait
+                        // for the consent core so a returning decision is
+                        // applied before the client's first event.
+                        function whenConsentReady(callback) {
+                            var tries = 0;
+                            (function poll() {
+                                var consent = window.RocersaConsent;
+                                if (consent &amp;&amp; consent.get().initialised) return callback(consent);
+                                if (++tries > 50) return callback(consent || null);
+                                setTimeout(poll, 100);
+                            }());
+                        }
+                        function initPostHog(consent, granted) {
+                            var options = consent
+                                ? consent.posthogOptions()
+                                : { cookieless_mode: 'on_reject', opt_out_capturing_by_default: !granted };
                             posthog.init('<t t-out="website.posthog_api_key"/>', {
                                 api_host: apiHost,
                                 <t t-if="posthog_ctx and posthog_ctx['bootstrap_json']">
                                 bootstrap: <t t-out="posthog_ctx['bootstrap_json']"/>,
                                 </t>
+                                cookieless_mode: options.cookieless_mode,
+                                opt_out_capturing_by_default: options.opt_out_capturing_by_default
                             });
+                            if (consent) consent.attachPostHog(posthog);
                             <t t-if="posthog_ctx and posthog_ctx['flag_key']">
                             // registers the experiment exposure ($feature_flag_called)
                             posthog.getFeatureFlag('<t t-out="posthog_ctx['flag_key']"/>');
@@ -25,15 +46,20 @@
                             // PostHog Cloud serves the SDK from the assets domain;
                             // self-hosted instances serve it from the app host
                             script.src = apiHost.replace('.i.posthog.com', '-assets.i.posthog.com') + '/static/array.js';
-                            script.onload = initPostHog;
+                            script.onload = function () {
+                                var opts = window.__ROCERSA_CONSENT_OPTS__ || {};
+                                if (String(opts.country || '').toLowerCase() !== 'uk') {
+                                    // No consent gate outside the UK: normal
+                                    // persistence, no cookieless switch.
+                                    return initPostHog(null, true);
+                                }
+                                whenConsentReady(function (consent) {
+                                    initPostHog(consent, !!(consent &amp;&amp; consent.has('analytics')));
+                                });
+                            };
                             document.head.appendChild(script);
                         }
-                        <t t-if="website._allConsentsGranted()">
                         loadPostHog();
-                        </t>
-                        <t t-else="">
-                        document.addEventListener('optionalCookiesAccepted', loadPostHog, {once: true});
-                        </t>
                     })();
                 </script>
             </t>
