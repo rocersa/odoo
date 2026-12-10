@@ -1,3 +1,5 @@
+from . import res_company
+from . import res_config_settings
 from . import product_template
 from . import gabion_cut
 from . import gabion_cut_line

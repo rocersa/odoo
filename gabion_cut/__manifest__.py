@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Gabion Cut Plan to MRP (staging experiment)",
-    "version": "19.0.1.0.11",
+    "version": "19.0.1.1.0",
     "summary": "Turn a gabion cut plan into a visible, per-PO manufacturing order",
     "description": """
 Gabion cut plan to MRP (staging experiment).
@@ -20,6 +20,7 @@ script is gabion_cut/TESTING.md.
     "category": "Rocersa/Manufacturing",
     "license": "AGPL-3",
     "depends": [
+        "base_setup",
         "mrp",
         "sale_mrp",
         "stock",
@@ -27,6 +28,7 @@ script is gabion_cut/TESTING.md.
     ],
     "data": [
         "security/ir.model.access.csv",
+        "views/res_config_settings_views.xml",
         "views/product_template_views.xml",
         "views/stock_picking_views.xml",
         "views/mrp_production_views.xml",
@@ -36,4 +38,5 @@ script is gabion_cut/TESTING.md.
     ],
     "installable": True,
     "application": False,
+    "post_init_hook": "post_init_hook",
 }

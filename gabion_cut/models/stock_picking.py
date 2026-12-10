@@ -44,6 +44,9 @@ class StockPicking(models.Model):
     def _compute_gabion_cut_mo_count(self):
         Production = self.env["mrp.production"]
         for picking in self:
+            if not (picking.company_id and picking.company_id.gabion_cut_enabled):
+                picking.gabion_cut_mo_count = 0
+                continue
             picking.gabion_cut_mo_count = Production.search_count(
                 picking._gabion_cut_mo_domain()
             )
@@ -66,6 +69,11 @@ class StockPicking(models.Model):
     def _compute_gabion_cut(self):
         planner = self.env["gabion.cut"]
         for picking in self:
+            if not (picking.company_id and picking.company_id.gabion_cut_enabled):
+                picking.gabion_cut_available = False
+                picking.gabion_cut_summary = ""
+                picking.gabion_cut_preview = ""
+                continue
             if (
                 picking.state not in ("confirmed", "assigned", "waiting")
                 or not picking.move_ids
@@ -90,6 +98,8 @@ class StockPicking(models.Model):
 
     def action_gabion_plan(self):
         self.ensure_one()
+        if not (self.company_id and self.company_id.gabion_cut_enabled):
+            raise UserError("The Gabion cut plan is not enabled for this company.")
         plan = self.env["gabion.cut.plan"].create({
             "picking_id": self.id,
             "scope": "picking",
@@ -108,6 +118,8 @@ class StockPicking(models.Model):
 
     def action_gabion_create_cut_orders(self):
         self.ensure_one()
+        if not (self.company_id and self.company_id.gabion_cut_enabled):
+            raise UserError("The Gabion cut plan is not enabled for this company.")
         if self.state not in ("confirmed", "assigned", "waiting"):
             raise UserError("Create cut MOs on an open delivery.")
         planner = self.env["gabion.cut"]

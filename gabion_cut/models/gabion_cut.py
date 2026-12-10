@@ -508,6 +508,8 @@ class GabionCut(models.AbstractModel):
     @api.model
     def plan_picking(self, picking):
         picking.ensure_one()
+        if not picking.company_id.gabion_cut_enabled:
+            raise UserError("The Gabion cut plan is not enabled for this company.")
         return self._plan(
             picking, picking.company_id, location=picking.location_id
         )
@@ -515,6 +517,8 @@ class GabionCut(models.AbstractModel):
     @api.model
     def plan_all(self, company=None, location=None):
         company = self._target_company(company)
+        if not company.gabion_cut_enabled:
+            raise UserError("The Gabion cut plan is not enabled for this company.")
         pickings = self.env["stock.picking"].search([
             ("company_id", "=", company.id),
             ("state", "in", OPEN_PICKING_STATES),
@@ -538,6 +542,8 @@ class GabionCut(models.AbstractModel):
         """
         picking = self.env["stock.picking"].browse(payload["picking_id"])
         company = self.env["res.company"].browse(payload["company_id"])
+        if not company.gabion_cut_enabled:
+            raise UserError("The Gabion cut plan is not enabled for this company.")
         location = self.env["stock.location"].browse(payload["location_id"])
         source = self.env["product.product"].browse(payload["source_id"])
         outputs = payload.get("outputs") or []

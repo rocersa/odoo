@@ -16,6 +16,7 @@ stays in the steel app; Odoo records the result as a visible, per-PO MO.
 | One MO per cut group, for the pick's PO | `gabion.cut.create_cut_order()` |
 | Global-demand bias across all open picks (+ quotations at a weight) | `gabion.cut.plan_all()` |
 | Staging seed: 2026-10-29 AU stocktake and demo orders | `gabion.cut.demo.action_load()` |
+| Per-company enable flag; auto-on for `Gabion%` companies, off for Corten | `res.company.gabion_cut_enabled`, Settings → **Gabion Cut** |
 
 ## Mechanism
 

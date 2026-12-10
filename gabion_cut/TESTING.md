@@ -19,6 +19,9 @@ open picks against one panel.
 ## Steps
 
 1. **Install.** Apps → search **Gabion Cut** → **Install**.
+   The **Gabion Cut Plan** company setting turns on for `Gabion%` companies on
+   install (Settings → Gabion Cut); it stays off for Corten companies, where the
+   cut buttons, tab and planner are hidden.
 2. **Load the data.** Manufacturing → **Gabion Cut** → **Staging demo** →
    **Load test data**.
    Expect: *174 stocktake rows set at <location>; orders GAB-CUT-10194,
