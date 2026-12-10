@@ -7,6 +7,11 @@ from odoo.exceptions import UserError
 class StockPicking(models.Model):
     _inherit = "stock.picking"
 
+    gabion_cut_company_enabled = fields.Boolean(
+        related="company_id.gabion_cut_enabled",
+        string="Gabion Cut Enabled",
+        help="The cut tools show only when the company setting is on.",
+    )
     gabion_cut_available = fields.Boolean(
         string="Manufacture Possible",
         compute="_compute_gabion_cut",
