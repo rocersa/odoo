@@ -6,8 +6,9 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app notApp="1" string="Gabion Cut" data-string="Gabion Cut"
-                     name="gabion_cut" groups="base.group_system">
+                <app notApp="0" string="Gabion Cut" data-string="Gabion Cut"
+                     name="gabion_cut" logo="/base/static/description/icon.png"
+                     groups="base.group_system">
                     <block title="Gabion Cut Plan" name="gabion_cut_settings">
                         <setting help="Show the cut-plan tools (Manufacture Possible, cut MOs) for this company. Keep it off on the Corten companies.">
                             <field name="gabion_cut_enabled"/>
