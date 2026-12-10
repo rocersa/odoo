@@ -1,7 +1,7 @@
 {
     "name": "Website Cookie Consent (UK)",
     "summary": "Apex-domain prior consent banner for UK websites (PECR)",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Website",
     "author": "Rocersa",
     "license": "LGPL-3",

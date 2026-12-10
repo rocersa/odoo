@@ -79,6 +79,27 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return bool(self.pick_released or self._sale_pick_has_settled_invoice())
 
+    def _sale_pick_launch_stock_rule(self):
+        """Launch the delivery route on a locked order, then restore the lock.
+
+        ``sale_stock`` skips every line of a locked order when it launches the
+        stock rule, because the lock is meant to freeze edits. Odoo's own
+        contract keeps delivery available on a locked order, so clear the flag
+        for the launch and restore it afterwards. ``tracking_disable`` keeps
+        the temporary flip out of the chatter.
+        """
+        self.ensure_one()
+        was_locked = self.locked
+        if was_locked:
+            self.sudo().with_context(tracking_disable=True).write({"locked": False})
+        try:
+            before = self.picking_ids
+            self.order_line._action_launch_stock_rule()
+            return self.picking_ids - before
+        finally:
+            if was_locked:
+                self.sudo().with_context(tracking_disable=True).write({"locked": True})
+
     def _sale_pick_create_delivery(self, manual=False):
         """Create the delivery at most once for a released order.
 
@@ -107,9 +128,7 @@ class SaleOrder(models.Model):
                     user=self.env.user.name,
                 ))
 
-        before = self.picking_ids
-        self.order_line._action_launch_stock_rule()
-        return self.picking_ids - before
+        return self._sale_pick_launch_stock_rule()
 
     def _sale_pick_create_if_paid(self):
         """Create the delivery for paid orders that do not have one yet."""
