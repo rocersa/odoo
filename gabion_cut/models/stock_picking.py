@@ -25,14 +25,28 @@ class StockPicking(models.Model):
         compute="_compute_gabion_cut_mo_count",
     )
 
+    def _gabion_cut_mo_domain(self):
+        """MOs made for this pick.
+
+        Match the destination pick directly, and also the plan reference
+        (`CUT/<pick>/<source>`) so MOs created before `gabion_pick_id` existed
+        still appear.
+        """
+        self.ensure_one()
+        return [
+            ("state", "!=", "cancel"),
+            "|",
+            ("gabion_pick_id", "=", self.id),
+            ("gabion_plan_ref", "=like", "CUT/%s/%%" % self.name),
+        ]
+
     @api.depends("state")
     def _compute_gabion_cut_mo_count(self):
         Production = self.env["mrp.production"]
         for picking in self:
-            picking.gabion_cut_mo_count = Production.search_count([
-                ("gabion_pick_id", "=", picking.id),
-                ("state", "!=", "cancel"),
-            ])
+            picking.gabion_cut_mo_count = Production.search_count(
+                picking._gabion_cut_mo_domain()
+            )
 
     def action_gabion_cut_mos(self):
         """Breadcrumb from the pick to the manufacturing orders made for it."""
@@ -42,7 +56,7 @@ class StockPicking(models.Model):
             "name": "Cut MOs: %s" % self.name,
             "res_model": "mrp.production",
             "view_mode": "list,form",
-            "domain": [("gabion_pick_id", "=", self.id)],
+            "domain": self._gabion_cut_mo_domain(),
             "context": {"default_gabion_pick_id": self.id},
             "target": "current",
         }
