@@ -303,6 +303,7 @@ class GabionCut(models.AbstractModel):
         produced_offcuts = {}
         lines = []
         shortages = []
+        warnings = []
         for picking in pickings.sorted("id"):
             for move in picking.move_ids:
                 if move.state in ("done", "cancel"):
@@ -376,13 +377,21 @@ class GabionCut(models.AbstractModel):
                     if offcut and usable_offcut(offcut):
                         code = offcut_code(offcut, product.gabion_gauge_mm)
                         offcut_product = self._product_by_code(code, company)
-                        offcut_qty = best["source_qty"]
                         if not offcut_product:
-                            shortages.append(
-                                "%s: offcut %s has no product (create it in the seed)"
+                            # The wanted part can still be cut; the raw remainder
+                            # just has no catalogue product yet. That is a data
+                            # gap, not a supply shortage, so it must not stop the
+                            # pick reading as "Manufacture Possible". The cut is
+                            # recorded without the byproduct; the remainder is
+                            # implicit loss (as scrap already is in this module).
+                            warnings.append(
+                                "%s: offcut %s has no product; the cut still runs, "
+                                "the remainder is not recorded"
                                 % (picking.name, code)
                             )
+                            code = None
                         else:
+                            offcut_qty = best["source_qty"]
                             offcut_key = (loc.id, offcut_product.id)
                             working[offcut_key] = working.get(offcut_key, 0.0) + offcut_qty
                             produced_offcuts[offcut_key] = picking.name
@@ -413,9 +422,10 @@ class GabionCut(models.AbstractModel):
         return {
             "lines": lines,
             "shortages": shortages,
+            "warnings": warnings,
             "available": available,
             "summary": summary,
-            "text": self._text(lines, shortages),
+            "text": self._text(lines, shortages, warnings),
             "company": company,
         }
 
@@ -437,7 +447,7 @@ class GabionCut(models.AbstractModel):
         )
 
     @api.model
-    def _text(self, lines, shortages):
+    def _text(self, lines, shortages, warnings=()):
         out = []
         for line in lines:
             product = self.env["product.product"].browse(line["product_id"])
@@ -465,6 +475,8 @@ class GabionCut(models.AbstractModel):
                 ))
         if shortages:
             out.append("Short: " + "; ".join(shortages))
+        if warnings:
+            out.append("Note: " + "; ".join(warnings))
         return "\n".join(out)
 
     # ------------------------------------------------------------------

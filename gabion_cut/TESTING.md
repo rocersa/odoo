@@ -116,4 +116,10 @@ picks; the plan will serve them too, but the 10194 MO still consumes one
 - Scrap below the 150 mm usable floor is implicit in the consumption/production
   difference; no separate `stock.scrap` record is posted (panel units do not
   make a useful scrap quantity).
+- A usable offcut whose raw size has **no catalogue product** is a warning, not
+  a shortage: the wanted part is still cuttable, so *Manufacture Possible* stays
+  on, and the MO omits the byproduct (the remainder is implicit loss, like
+  scrap). For example a 2-up of 2100×1050 to 1050×750s leaves a 450×1050 offcut,
+  which has no product today. Recording such offcuts needs a decision on raw
+  versus edged offcut products (open decision 4 in the mapping doc).
 - The seed sets the stocktake at `AUG/Stock`; bay locations are not created.
