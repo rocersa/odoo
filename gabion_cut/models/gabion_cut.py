@@ -93,6 +93,26 @@ class GabionCut(models.AbstractModel):
         return self.env["product.product"].search(domain, limit=1)
 
     @api.model
+    def _offcut_product(self, offcut_dims, gauge, company):
+        """The catalogue product for a raw offcut, either orientation.
+
+        Catalogue codes are long-edge first (`Gab5.2-1050-450`), but a remainder
+        can be short-edge first after a cut along the other axis (`450 x 1050`).
+        Try the code as the remainder is measured, then its swapped twin, and
+        return the matched product together with the code that found it.
+        """
+        code = offcut_code(offcut_dims, gauge)
+        product = self._product_by_code(code, company)
+        if product:
+            return product, code
+        swapped = offcut_code((offcut_dims[1], offcut_dims[0]), gauge)
+        if swapped and swapped != code:
+            product = self._product_by_code(swapped, company)
+            if product:
+                return product, swapped
+        return self.env["product.product"], None
+
+    @api.model
     def _available(self, product, location):
         return self.env["stock.quant"]._get_available_quantity(product, location)
 
@@ -375,19 +395,22 @@ class GabionCut(models.AbstractModel):
                     offcut_qty = 0.0
                     code = None
                     if offcut and usable_offcut(offcut):
-                        code = offcut_code(offcut, product.gabion_gauge_mm)
-                        offcut_product = self._product_by_code(code, company)
+                        offcut_product, code = self._offcut_product(
+                            offcut, product.gabion_gauge_mm, company
+                        )
                         if not offcut_product:
                             # The wanted part can still be cut; the raw remainder
-                            # just has no catalogue product yet. That is a data
-                            # gap, not a supply shortage, so it must not stop the
-                            # pick reading as "Manufacture Possible". The cut is
-                            # recorded without the byproduct; the remainder is
-                            # implicit loss (as scrap already is in this module).
+                            # has no catalogue product in either orientation.
+                            # That is a data gap, not a supply shortage, so it
+                            # must not stop the pick reading "Manufacture
+                            # Possible". The cut is recorded without the
+                            # byproduct; the remainder is implicit loss.
                             warnings.append(
-                                "%s: offcut %s has no product; the cut still runs, "
-                                "the remainder is not recorded"
-                                % (picking.name, code)
+                                "%s: offcut %s has no product in either "
+                                "orientation; the cut still runs, the remainder "
+                                "is not recorded"
+                                % (picking.name,
+                                   offcut_code(offcut, product.gabion_gauge_mm))
                             )
                             code = None
                         else:
