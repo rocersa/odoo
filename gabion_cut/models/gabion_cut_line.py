@@ -37,7 +37,7 @@ class GabionCutLine(models.Model):
 
     @api.depends(
         "source_id.default_code", "source_id.display_name", "source_qty",
-        "pieces_per_source", "picking_id.name",
+        "pieces_per_source",
         "output_id.default_code", "output_id.display_name", "output_qty",
         "offcut_id.default_code", "offcut_id.display_name", "offcut_qty",
     )
@@ -45,13 +45,15 @@ class GabionCutLine(models.Model):
         for line in self:
             source = line.source_id.default_code or line.source_id.display_name or "?"
             output = line.output_id.default_code or line.output_id.display_name or "?"
-            destination = line.picking_id.name or "Stock"
-            text = "%g × %s → %g × %s → %s" % (
-                line.source_qty, source, line.output_qty, output, destination
+            # The operation is a single pick, so the line names the action, not a
+            # pick reference: the output is packed for the order, the offcut is
+            # stored back on the rack.
+            text = "%g × %s → %g × %s (Pack)" % (
+                line.source_qty, source, line.output_qty, output
             )
             if line.offcut_id:
                 offcut = line.offcut_id.default_code or line.offcut_id.display_name or "?"
-                text += " + %g × %s → Stock" % (line.offcut_qty, offcut)
+                text += " + %g × %s (Store)" % (line.offcut_qty, offcut)
             if line.pieces_per_source > 1:
                 text += " (%d-up)" % line.pieces_per_source
             line.pattern = text
