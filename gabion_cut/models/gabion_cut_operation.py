@@ -68,7 +68,24 @@ class GabionCutOperation(models.TransientModel):
         # 4. Deliver: stock -> output.
         self._validate_picking(picking)
 
-        return self.env.ref("stock.action_report_delivery").report_action(picking)
+        # Offer the delivery slip for the outbound delivery (the next transfer
+        # to the customer), not the pick we just validated.
+        outbound = self._outbound_for(picking)
+        return self.env.ref("stock.action_report_delivery").report_action(
+            outbound or picking
+        )
+
+    @api.model
+    def _outbound_for(self, picking):
+        if not picking.sale_id:
+            return self.env["stock.picking"]
+        return self.env["stock.picking"].search([
+            ("company_id", "=", picking.company_id.id),
+            ("sale_id", "=", picking.sale_id.id),
+            ("picking_type_code", "=", "outgoing"),
+            ("location_dest_id.usage", "=", "customer"),
+            ("state", "not in", ("done", "cancel")),
+        ])
 
     # ------------------------------------------------------------------
     @api.model
