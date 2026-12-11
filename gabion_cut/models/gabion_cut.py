@@ -707,7 +707,6 @@ class GabionCut(models.AbstractModel):
             "origin": origin,
             "company_id": mo.company_id.id,
             "move_ids": [(0, 0, {
-                "name": source.display_name,
                 "product_id": source.id,
                 "product_uom_qty": qty,
                 "product_uom": source.uom_id.id,
