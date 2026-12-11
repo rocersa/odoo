@@ -71,7 +71,7 @@ class GabionCutOperation(models.TransientModel):
         # Offer the delivery slip for the outbound delivery (the next transfer
         # to the customer), not the pick we just validated.
         outbound = self._outbound_for(picking)
-        return self.env.ref("stock.action_report_delivery").report_action(
+        return self.env.ref("stock.action_report_picking").report_action(
             outbound or picking
         )
 
