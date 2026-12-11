@@ -3,3 +3,5 @@ access_gabion_cut_plan,access.gabion.cut.plan,model_gabion_cut_plan,base.group_u
 access_gabion_cut_plan_line,access.gabion.cut.plan.line,model_gabion_cut_plan_line,base.group_user,1,1,1,1
 access_gabion_cut_demo,access.gabion.cut.demo,model_gabion_cut_demo,base.group_user,1,1,1,1
 access_gabion_cut_line,access.gabion.cut.line,model_gabion_cut_line,base.group_user,1,1,1,1
+access_gabion_cut_operation,access.gabion.cut.operation,model_gabion_cut_operation,base.group_user,1,1,1,1
+access_gabion_cut_operation_line,access.gabion.cut.operation.line,model_gabion_cut_operation_line,base.group_user,1,1,1,1

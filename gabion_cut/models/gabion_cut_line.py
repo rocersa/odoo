@@ -54,8 +54,6 @@ class GabionCutLine(models.Model):
             if line.offcut_id:
                 offcut = line.offcut_id.default_code or line.offcut_id.display_name or "?"
                 text += " + %g × %s (Store)" % (line.offcut_qty, offcut)
-            if line.pieces_per_source > 1:
-                text += " (%d-up)" % line.pieces_per_source
             line.pattern = text
 
     @api.depends("offcut_id")

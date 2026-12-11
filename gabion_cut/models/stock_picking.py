@@ -210,3 +210,59 @@ class StockPicking(models.Model):
             "domain": [("id", "in", mos.ids)],
             "target": "current",
         }
+
+    def action_gabion_operation(self):
+        """Open the one-operation capture form for this order pick."""
+        self.ensure_one()
+        if not (self.company_id and self.company_id.gabion_cut_enabled):
+            raise UserError("The Gabion cut plan is not enabled for this company.")
+        Production = self.env["mrp.production"].sudo()
+        mos = Production.search([
+            ("gabion_pick_id", "=", self.id),
+            ("state", "not in", ("done", "cancel")),
+        ])
+        lines = []
+        for mo in mos:
+            for line in mo.cut_line_ids:
+                if line.offcut_id:
+                    lines.append((0, 0, {
+                        "product_id": line.offcut_id.id,
+                        "qty": line.offcut_qty,
+                        "existing": line.offcut_stock,
+                    }))
+        operation = self.env["gabion.cut.operation"].create({
+            "picking_id": self.id,
+            "line_ids": lines,
+        })
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Operation: %s" % self.name,
+            "res_model": "gabion.cut.operation",
+            "res_id": operation.id,
+            "view_mode": "form",
+            "target": "new",
+        }
+
+    def action_gabion_dispatch(self):
+        """Record dispatch: validate the outbound delivery when the parcel leaves."""
+        self.ensure_one()
+        if not (self.company_id and self.company_id.gabion_cut_enabled):
+            raise UserError("The Gabion cut plan is not enabled for this company.")
+        if not self.sale_id:
+            raise UserError("This pick is not linked to a sales order.")
+        out = self.env["stock.picking"].search([
+            ("company_id", "=", self.company_id.id),
+            ("sale_id", "=", self.sale_id.id),
+            ("picking_type_code", "=", "outgoing"),
+            ("location_dest_id.usage", "=", "customer"),
+            ("state", "not in", ("done", "cancel")),
+        ])
+        if not out:
+            raise UserError(
+                "No outbound delivery to dispatch for %s." % self.sale_id.name
+            )
+        operation = self.env["gabion.cut.operation"]
+        for picking in out:
+            operation._validate_picking(picking)
+        self.message_post(body="Dispatched: %s" % ", ".join(out.mapped("name")))
+        return True
