@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_gabion_operation" model="ir.actions.report">
+        <field name="name">Operation Sheet</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gabion_cut.report_operation_sheet</field>
+        <field name="report_file">gabion_cut.report_operation_sheet</field>
+        <field name="print_report_name">'Operation - %s' % (object.name or '')</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_operation_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h3 class="mb-3">Operation Sheet</h3>
+                        <pre style="font-family:monospace; font-size:12px; white-space:pre-wrap; line-height:1.35;" t-field="o.gabion_operation_sheet"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

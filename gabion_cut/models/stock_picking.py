@@ -29,6 +29,73 @@ class StockPicking(models.Model):
         string="Cut MOs",
         compute="_compute_gabion_cut_mo_count",
     )
+    gabion_operation_sheet = fields.Text(
+        string="Operation Sheet",
+        compute="_compute_gabion_operation_sheet",
+        help="The one-page yard operation sheet: fetch, cuts, offcuts to store, dispatch.",
+    )
+
+    @api.depends("move_ids", "sale_id", "origin", "carrier_id")
+    def _compute_gabion_operation_sheet(self):
+        Production = self.env["mrp.production"].sudo()
+        for picking in self:
+            picking.gabion_operation_sheet = picking._gabion_build_operation_sheet(Production)
+
+    def _gabion_build_operation_sheet(self, Production):
+        self.ensure_one()
+        mos = Production.search([("gabion_pick_id", "=", self.id)])
+        produced_ids = set(mos.move_finished_ids.product_id.ids)
+
+        out = [
+            "OPERATION   %s" % self.name,
+            "Order       %s" % (self.sale_id.name or self.origin or "-"),
+            "Carrier     %s" % (self.carrier_id.name or "-"),
+            "Deliver to  %s" % (self.location_dest_id.display_name or "-"),
+            "",
+            "FETCH FROM STOCK",
+        ]
+        source_ids = set()
+        fetch = {}
+        for mo in mos:
+            for move in mo.move_raw_ids:
+                source_ids.add(move.product_id.id)
+                fetch[move.product_id] = fetch.get(move.product_id, 0.0) + move.product_uom_qty
+        # Order lines covered from stock (helicals, exact panels) - not produced by a cut.
+        for move in self.move_ids:
+            if move.product_id.id in produced_ids:
+                continue
+            fetch[move.product_id] = fetch.get(move.product_id, 0.0) + move.product_uom_qty
+        if not fetch:
+            out.append("  (nothing)")
+        for product in sorted(fetch, key=lambda p: p.display_name or ""):
+            tag = "   (cut source)" if product.id in source_ids else ""
+            out.append("  %-5g x %s%s" % (
+                fetch[product], product.default_code or product.display_name, tag
+            ))
+
+        out += ["", "CUTS"]
+        offcuts = []
+        for mo in mos:
+            for line in mo.cut_line_ids:
+                out.append("  " + (line.pattern or ""))
+                if line.offcut_id:
+                    offcuts.append(line)
+
+        out += ["", "OFFCUTS TO STORE  (write BAY and COUNT on this sheet)"]
+        if not offcuts:
+            out.append("  (none)")
+        for line in offcuts:
+            out.append(
+                "  %-5g x %-20s existing: %-28s BAY: ____________  COUNT: ______"
+                % (
+                    line.offcut_qty,
+                    line.offcut_id.default_code or line.offcut_id.display_name,
+                    line.offcut_stock or "",
+                )
+            )
+
+        out += ["", "DISPATCH", "  Move the order to the output; record dispatch when it leaves."]
+        return "\n".join(out)
 
     def _gabion_cut_mo_domain(self):
         """MOs made for this pick.
