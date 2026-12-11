@@ -22,6 +22,11 @@ class GabionCutOperation(models.TransientModel):
         "gabion.cut.operation.line", "operation_id", string="Offcuts to store"
     )
 
+    def action_print_operation(self):
+        self.ensure_one()
+        report = self.env.ref("gabion_cut.action_report_gabion_operation")
+        return report.report_action(self.picking_id)
+
     def action_validate(self):
         self.ensure_one()
         picking = self.picking_id

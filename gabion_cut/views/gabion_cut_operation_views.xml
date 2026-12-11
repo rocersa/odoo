@@ -6,6 +6,8 @@
         <field name="arch" type="xml">
             <form string="Operation">
                 <header>
+                    <button name="action_print_operation" type="object" string="Print operation"
+                            class="btn-secondary"/>
                     <button name="action_validate" type="object" string="Validate operation"
                             class="btn-primary"/>
                 </header>
@@ -30,6 +32,8 @@
                     </group>
                 </sheet>
                 <footer>
+                    <button name="action_print_operation" type="object" string="Print operation"
+                            class="btn-secondary"/>
                     <button name="action_validate" type="object" string="Validate operation"
                             class="btn-primary"/>
                     <button string="Cancel" special="cancel" class="btn-secondary"/>
