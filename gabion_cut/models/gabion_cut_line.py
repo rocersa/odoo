@@ -23,6 +23,12 @@ class GabionCutLine(models.Model):
     output_qty = fields.Float(string="Output qty", readonly=True)
     offcut_id = fields.Many2one("product.product", string="Offcut", readonly=True)
     offcut_qty = fields.Float(string="Offcut qty", readonly=True)
+    offcut_stock = fields.Char(
+        string="Offcut stock at",
+        compute="_compute_offcut_stock",
+        help="Internal locations that already hold this offcut, so it is put away "
+             "consistently. 'Multiple' flags an ambiguous placement.",
+    )
     pattern = fields.Char(
         string="Cut",
         compute="_compute_pattern",
@@ -49,3 +55,29 @@ class GabionCutLine(models.Model):
             if line.pieces_per_source > 1:
                 text += " (%d-up)" % line.pieces_per_source
             line.pattern = text
+
+    @api.depends("offcut_id")
+    def _compute_offcut_stock(self):
+        Quant = self.env["stock.quant"].sudo()
+        for line in self:
+            if not line.offcut_id:
+                line.offcut_stock = ""
+                continue
+            quants = Quant.search([
+                ("product_id", "=", line.offcut_id.id),
+                ("location_id.usage", "=", "internal"),
+                ("quantity", ">", 0),
+            ])
+            totals = {}
+            for quant in quants:
+                key = quant.location_id.id
+                name, qty = totals.get(key, (quant.location_id.complete_name, 0.0))
+                totals[key] = (name, qty + quant.quantity)
+            if not totals:
+                line.offcut_stock = "No stock — choose a location"
+                continue
+            parts = ["%s (%g)" % (name, qty) for name, qty in totals.values()]
+            if len(parts) > 1:
+                line.offcut_stock = "Multiple — " + "; ".join(parts)
+            else:
+                line.offcut_stock = parts[0]

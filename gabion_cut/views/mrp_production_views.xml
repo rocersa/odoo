@@ -19,6 +19,7 @@
                             <field name="pieces_per_source" string="Parts/source"/>
                             <field name="output_qty" string="Output qty"/>
                             <field name="offcut_qty" string="Offcut qty"/>
+                            <field name="offcut_stock" string="Offcut stock at"/>
                         </list>
                     </field>
                 </page>

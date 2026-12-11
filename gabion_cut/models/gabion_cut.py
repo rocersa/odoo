@@ -562,11 +562,9 @@ class GabionCut(models.AbstractModel):
                 if warehouse.manufacture_steps == "pbm_sam" and warehouse.sam_loc_id
                 else warehouse.lot_stock_id
             )
-            stock_location = warehouse.lot_stock_id or location
         else:
             input_location = location
             output_location = location
-            stock_location = location
         source = self.env["product.product"].browse(payload["source_id"])
         outputs = payload.get("outputs") or []
         if not outputs:
@@ -667,9 +665,11 @@ class GabionCut(models.AbstractModel):
             if not offcut or not offcut.get("qty"):
                 continue
             product = self.env["product.product"].browse(offcut["product_id"])
-            # Offcuts (by-products) go back to stock, not to the output staging.
+            # Offcuts (by-products) follow the same path as the panels: to the
+            # output staging, then the Store step puts them back in stock, so the
+            # store transfer lists them and the yard racks them with the cut.
             self._add_finished_move(
-                mo, company, stock_location, product, offcut["qty"],
+                mo, company, output_location, product, offcut["qty"],
                 self.env["stock.move"], group_name, picking_type, reference_ids,
             )
 
