@@ -608,7 +608,7 @@ class GabionCut(models.AbstractModel):
         })
 
         # Raw move: the source panel is consumed from the input location.
-        raw_move = self.env["stock.move"].create({
+        self.env["stock.move"].create({
             "origin": group_name,
             "product_id": source.id,
             "product_uom_qty": payload["source_qty"],
@@ -627,14 +627,9 @@ class GabionCut(models.AbstractModel):
         # `move_finished_ids` compute rebuilds the finished moves from the BoM
         # and deletes any manual one; a confirmed MO keeps them.
         mo.action_confirm()
-
-        # Multi-step: generate the Pick Components transfer stock -> input and
-        # chain it to the MO's raw move, so the source panels are picked from
-        # stock when the MO is created.
-        if multi_step:
-            self._create_component_pick(
-                mo, warehouse, source, payload["source_qty"], raw_move, group_name
-            )
+        # With a multi-step warehouse the MO's source is Pre-Production, so
+        # Odoo's own routing generates the Pick Components transfer (Stock ->
+        # Pre-Production) at confirmation. Do not create a second one here.
 
         # Finished moves go to the output location. With 1-step we chain them
         # straight to the delivery move; with multi-step the store step carries
@@ -686,40 +681,6 @@ class GabionCut(models.AbstractModel):
         )
         mo.action_assign()
         return mo
-
-    @api.model
-    def _create_component_pick(self, mo, warehouse, source, qty, raw_move, origin):
-        """Create the Pick Components transfer Stock -> Pre-Production.
-
-        Multi-step manufacturing normally generates this for a BoM-driven MO.
-        Our cut MO is BoM-less with hand-made moves, so the module creates the
-        transfer itself and chains it to the MO's raw move.
-        """
-        ptype = warehouse.pbm_type_id
-        stock_loc = warehouse.lot_stock_id
-        input_loc = warehouse.pbm_loc_id
-        if not (ptype and stock_loc and input_loc):
-            return self.env["stock.picking"]
-        picking = self.env["stock.picking"].create({
-            "picking_type_id": ptype.id,
-            "location_id": stock_loc.id,
-            "location_dest_id": input_loc.id,
-            "origin": origin,
-            "company_id": mo.company_id.id,
-            "move_ids": [(0, 0, {
-                "product_id": source.id,
-                "product_uom_qty": qty,
-                "product_uom": source.uom_id.id,
-                "location_id": stock_loc.id,
-                "location_dest_id": input_loc.id,
-                "company_id": mo.company_id.id,
-                "origin": origin,
-                "move_dest_ids": [(4, raw_move.id)],
-            })],
-        })
-        picking.action_confirm()
-        picking.action_assign()
-        return picking
 
     @api.model
     def _create_cut_lines(self, mo, payload, source, outputs):
