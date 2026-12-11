@@ -14,7 +14,7 @@
                         invisible="state in ('done', 'cancel') or picking_type_code in ('incoming', 'mrp_operation') or gabion_cut_mo_count &gt; 0 or not gabion_cut_company_enabled"
                         groups="base.group_user"/>
                 <button name="action_gabion_operation" type="object" string="Operation"
-                        invisible="state in ('done', 'cancel') or gabion_cut_mo_count == 0 or not gabion_cut_company_enabled"
+                        invisible="state in ('done', 'cancel') or picking_type_code in ('incoming', 'mrp_operation') or not gabion_cut_company_enabled"
                         groups="base.group_user"/>
                 <button name="action_gabion_dispatch" type="object" string="Dispatch"
                         invisible="state != 'done' or not gabion_cut_company_enabled"

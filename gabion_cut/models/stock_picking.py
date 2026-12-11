@@ -216,6 +216,12 @@ class StockPicking(models.Model):
         self.ensure_one()
         if not (self.company_id and self.company_id.gabion_cut_enabled):
             raise UserError("The Gabion cut plan is not enabled for this company.")
+        # Ensure the cut MOs exist (idempotent per pick/source), so the operation
+        # is the single entry point: create the MOs, capture the paper notes, post.
+        planner = self.env["gabion.cut"]
+        plan = planner.plan_picking(self)
+        if plan["lines"]:
+            planner.create_from_plan(plan["lines"])
         Production = self.env["mrp.production"].sudo()
         mos = Production.search([
             ("gabion_pick_id", "=", self.id),
