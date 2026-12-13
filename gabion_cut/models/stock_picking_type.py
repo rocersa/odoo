@@ -3,10 +3,16 @@
 from odoo import api, fields, models
 
 AU_GROUPS = [
+    ("au_receipt", "AU Receipt"),
     ("au_pick", "AU Pick"),
     ("au_delivery", "AU Delivery"),
     ("au_collect", "AU Collect"),
 ]
+
+# The Australia yard is served by these two warehouses (Gabion1 AU, Corten AU);
+# match on the warehouse code, not the company name ("Gabion1 AU" has no
+# "Australia" in it).
+AU_WAREHOUSE_CODES = ("AUG", "AUC")
 
 # Count domains from stock._compute_picking_count; repeated so a grouped card
 # can sum its sibling operation types across the AU companies.
@@ -98,60 +104,57 @@ class StockPickingType(models.Model):
 
     @api.model
     def _gabion_setup_au_overview(self):
-        """Assign AU groups, one lead per group, and the Overview action domain.
+        """Assign AU groups/leads, then set the native Overview action domain.
 
         Idempotent and non-destructive: only fills records that are not already
         grouped, so a manual correction is not overwritten on the next upgrade.
+        The domain excludes explicit ids (core `id` field only) so a renamed
+        custom field can never leave a stale domain that breaks the screen.
         """
-        companies = self.env["res.company"].sudo().search([
-            ("name", "ilike", "australia"),
-            "|", "|",
-            ("name", "ilike", "corten"),
-            ("name", "ilike", "cor-ten"),
-            ("name", "ilike", "gabion"),
+        warehouses = self.env["stock.warehouse"].sudo().search([
+            ("code", "in", AU_WAREHOUSE_CODES),
         ])
-        if companies:
-            warehouses = self.env["stock.warehouse"].sudo().search([
-                ("company_id", "in", companies.ids),
-            ])
-            internal = (
-                warehouses.pbm_type_id
-                | warehouses.manu_type_id
-                | warehouses.sam_type_id
-            )
-            internal_ids = set(internal.ids)
-            types = (
-                self.search([("warehouse_id", "in", warehouses.ids)])
-                | internal
-            )
-            for picking_type in types:
-                if picking_type.id in internal_ids or picking_type.au_overview_group:
-                    continue
-                name = (picking_type.name or "").lower()
-                if "collect" in name:
-                    picking_type.au_overview_group = "au_collect"
-                elif "pick" in name:
-                    picking_type.au_overview_group = "au_pick"
-                elif picking_type.code == "outgoing":
-                    picking_type.au_overview_group = "au_delivery"
-            for group, _label in AU_GROUPS:
-                members = self.search([
-                    ("au_overview_group", "=", group),
-                    ("gabion_hide_overview", "=", False),
-                ])
-                if members and not members.filtered("au_overview_lead"):
-                    members.sorted("id")[:1].au_overview_lead = True
+        in_types = warehouses.in_type_id
+        int_types = warehouses.int_type_id
+        manufacturing = (
+            warehouses.pbm_type_id
+            | warehouses.manu_type_id
+            | warehouses.sam_type_id
+        )
+        skip = (manufacturing | int_types).ids
 
-        # Own the Overview action domain from Python, using ONLY the core `id`
-        # field so a renamed custom field can never leave a stale domain that
-        # breaks the screen. Exclude hidden internal types and the non-lead
-        # records of each AU group; everything else (other companies) shows.
-        excluded = self.search([
-            "|",
-            ("gabion_hide_overview", "=", True),
+        types = self.search([("warehouse_id", "in", warehouses.ids)]) | manufacturing
+        for picking_type in types:
+            if picking_type.id in skip or picking_type.au_overview_group:
+                continue
+            if picking_type.id in in_types.ids:
+                picking_type.au_overview_group = "au_receipt"
+                continue
+            name = (picking_type.name or "").lower()
+            if "collect" in name:
+                picking_type.au_overview_group = "au_collect"
+            elif "pick" in name:
+                picking_type.au_overview_group = "au_pick"
+            elif picking_type.code == "outgoing":
+                picking_type.au_overview_group = "au_delivery"
+
+        for group, _label in AU_GROUPS:
+            members = self.search([
+                ("au_overview_group", "=", group),
+                ("gabion_hide_overview", "=", False),
+            ])
+            if members and not members.filtered("au_overview_lead"):
+                members.sorted("id")[:1].au_overview_lead = True
+
+        # Hide the manufacturing steps, both AU Internal Transfer types, and the
+        # non-lead records of each AU group. Everything else (other companies)
+        # shows. Only the core `id` field is referenced, so this is rename-proof.
+        hidden = self.search([("gabion_hide_overview", "=", True)]).ids
+        nonlead = self.search([
             "&", ("au_overview_group", "!=", False),
                  ("au_overview_lead", "=", False),
         ]).ids
+        excluded = list(set(hidden) | set(nonlead) | set(int_types.ids))
         action = self.env.ref(
             "stock.stock_picking_type_action", raise_if_not_found=False
         )
