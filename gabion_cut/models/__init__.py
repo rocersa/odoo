@@ -5,6 +5,7 @@ from . import gabion_cut
 from . import gabion_cut_line
 from . import gabion_cut_operation
 from . import stock_picking
+from . import gabion_collect_relocate
 from . import mrp_production
 from . import gabion_cut_plan
 from . import gabion_cut_demo

@@ -174,3 +174,47 @@ class TestGabionCut(TransactionCase):
         )
         self.assertIn(mo.move_finished_ids, delivery_move.move_orig_ids)
         self.assertGreater(sum(mo.workorder_ids.mapped("duration_expected")), 0)
+
+    # ------------------------------------------------------------------
+    # Collect order location
+    # ------------------------------------------------------------------
+    def _quant_qty(self, product, location):
+        quants = self.env["stock.quant"].search([
+            ("product_id", "=", product.id),
+            ("location_id", "=", location.id),
+        ])
+        return (
+            sum(quants.mapped("quantity")),
+            sum(quants.mapped("reserved_quantity")),
+        )
+
+    def test_collect_order_moves_as_a_whole_to_a_location(self):
+        self.company.gabion_cut_enabled = True
+        output = self.env["stock.location"].create({
+            "name": "Test Output",
+            "usage": "internal",
+            "location_id": self.warehouse.view_location_id.id,
+            "company_id": self.company.id,
+        })
+        cage = self.env["stock.location"].create({
+            "name": "Cage",
+            "usage": "internal",
+            "location_id": output.id,
+            "company_id": self.company.id,
+        })
+        self._stock(self.part_1800_375, 1, location=output)
+        picking = self._pick("GAB-COLLECT", self.part_1800_375, 1, location=output)
+        self.assertEqual(picking.state, "assigned")
+
+        picking._gabion_relocate_collect(cage)
+
+        self.assertEqual(picking.location_id, cage)
+        self.assertEqual(picking.move_ids.location_id, cage)
+        self.assertEqual(picking.move_line_ids.location_id, cage)
+        self.assertEqual(picking.state, "assigned")
+        self.assertEqual(self._quant_qty(self.part_1800_375, output), (0.0, 0.0))
+        self.assertEqual(self._quant_qty(self.part_1800_375, cage), (1.0, 1.0))
+
+        self.env["gabion.cut.operation"]._validate_picking(picking)
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(self._quant_qty(self.part_1800_375, cage), (0.0, 0.0))

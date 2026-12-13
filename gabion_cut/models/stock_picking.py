@@ -44,6 +44,30 @@ class StockPicking(models.Model):
         string="Cut MOs",
         compute="_compute_gabion_cut_mo_count",
     )
+    gabion_collect_pending = fields.Boolean(
+        string="Awaiting Collection",
+        compute="_compute_gabion_collect_pending",
+        help="True for an open collect order (an internal-to-customer pick from "
+             "a collect picking type) whose stock waits for the customer.",
+    )
+
+    @api.depends(
+        "state",
+        "picking_type_id.code",
+        "picking_type_id.sequence_code",
+        "location_id.usage",
+        "location_dest_id.usage",
+    )
+    def _compute_gabion_collect_pending(self):
+        for picking in self:
+            picking.gabion_collect_pending = bool(
+                picking.state in ("confirmed", "assigned", "waiting")
+                and picking.picking_type_id.code == "outgoing"
+                and picking.picking_type_id.sequence_code == "COL"
+                and picking.location_dest_id.usage == "customer"
+                and (not picking.location_id or picking.location_id.usage == "internal")
+            )
+
     gabion_operation_sheet = fields.Text(
         string="Operation Sheet",
         compute="_compute_gabion_operation_sheet",
@@ -325,3 +349,92 @@ class StockPicking(models.Model):
             context.pop("picking_type_id", None)
             action["context"] = context
         return action
+
+    def action_gabion_collect_relocate(self):
+        """Open the wizard that stores this collect order at a location."""
+        self.ensure_one()
+        self._check_gabion_collect_relocation()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Store order at a location",
+            "res_model": "gabion.collect.relocate",
+            "view_mode": "form",
+            "target": "new",
+            "context": {
+                "default_picking_id": self.id,
+                "default_location_id": self.location_id.id,
+            },
+        }
+
+    def _check_gabion_collect_relocation(self):
+        self.ensure_one()
+        if not (self.company_id and self.company_id.gabion_cut_enabled):
+            raise UserError("The Gabion tools are not enabled for this company.")
+        if self.env.company != self.company_id:
+            raise UserError(
+                "This pick belongs to %s. Switch to that company to store it."
+                % self.company_id.name
+            )
+        if self.state not in ("confirmed", "assigned", "waiting"):
+            raise UserError(
+                "Store the order while it is waiting for collection, not when "
+                "it is %s." % self.state
+            )
+        if self.picking_type_id.code != "outgoing":
+            raise UserError("Only an outbound collect order can be stored.")
+        if self.location_dest_id.usage != "customer":
+            raise UserError("Only a pick that delivers to a customer can be stored.")
+        if self.location_id and self.location_id.usage != "internal":
+            raise UserError("The order is not in an internal location.")
+
+    def _gabion_relocate_collect(self, destination):
+        """Move the whole order's reserved stock to ``destination``.
+
+        The picking, its moves and its move lines all follow, so the order is
+        still reserved and dispatch validates from the new location.
+        """
+        self.ensure_one()
+        self._check_gabion_collect_relocation()
+        source = self.location_id
+        if not source:
+            raise UserError("The order has no source location to move from.")
+        if destination == source:
+            raise UserError("The order is already at %s." % destination.display_name)
+        if destination.usage != "internal":
+            raise UserError("Choose an internal location to store the order in.")
+        if destination.company_id and destination.company_id != self.company_id:
+            raise UserError("Choose a location in the order's company.")
+
+        Quant = self.env["stock.quant"].sudo()
+        for line in self.move_line_ids:
+            quantity = line.quantity_product_uom
+            if not (quantity and line.product_id.is_storable):
+                continue
+            quant_vals = {
+                "lot_id": line.lot_id,
+                "package_id": line.package_id,
+                "owner_id": line.owner_id,
+            }
+            Quant._update_available_quantity(
+                line.product_id,
+                source,
+                quantity=-quantity,
+                reserved_quantity=-quantity,
+                **quant_vals,
+            )
+            Quant._update_available_quantity(
+                line.product_id,
+                destination,
+                quantity=quantity,
+                reserved_quantity=quantity,
+                **quant_vals,
+            )
+
+        self.move_ids.write({"location_id": destination.id})
+        self.move_line_ids.write({"location_id": destination.id})
+        self.write({"location_id": destination.id})
+        self.message_post(body=(
+            "Stored for collection: %s -> %s (%s)"
+            % (source.complete_name, destination.complete_name, self.env.user.name)
+        ))
+        return True

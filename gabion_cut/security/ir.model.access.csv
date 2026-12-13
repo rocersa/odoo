@@ -5,3 +5,4 @@ access_gabion_cut_demo,access.gabion.cut.demo,model_gabion_cut_demo,base.group_u
 access_gabion_cut_line,access.gabion.cut.line,model_gabion_cut_line,base.group_user,1,1,1,1
 access_gabion_cut_operation,access.gabion.cut.operation,model_gabion_cut_operation,base.group_user,1,1,1,1
 access_gabion_cut_operation_line,access.gabion.cut.operation.line,model_gabion_cut_operation_line,base.group_user,1,1,1,1
+access_gabion_collect_relocate,access.gabion.collect.relocate,model_gabion_collect_relocate,base.group_user,1,1,1,1
