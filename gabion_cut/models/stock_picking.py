@@ -95,7 +95,12 @@ class StockPicking(models.Model):
             )
 
         out += ["", "DISPATCH", "  Move the order to the output; record dispatch when it leaves."]
-        return "\n".join(out)
+        text = "\n".join(out)
+        # The PDF engine mangles the fancy glyphs (× → —) into mojibake, so the
+        # printed sheet is plain ASCII; the on-screen cut lines keep the glyphs.
+        for fancy, plain in (("×", "x"), ("→", "->"), ("—", "-"), ("–", "-"), ("…", "...")):
+            text = text.replace(fancy, plain)
+        return text
 
     def _gabion_cut_mo_domain(self):
         """MOs made for this pick.
