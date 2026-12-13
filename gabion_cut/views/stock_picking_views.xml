@@ -47,6 +47,9 @@
             <xpath expr="//list/field[@name='priority']" position="before">
                 <field name="company_id" groups="base.group_multi_company" optional="show"/>
             </xpath>
+            <xpath expr="//list/field[@name='partner_id']" position="before">
+                <field name="carrier_id" optional="show"/>
+            </xpath>
         </field>
     </record>
 </odoo>

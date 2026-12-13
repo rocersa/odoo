@@ -6,7 +6,6 @@ AU_GROUPS = [
     ("au_receipt", "AU Receipt"),
     ("au_pick", "AU Pick"),
     ("au_delivery", "AU Delivery"),
-    ("au_collect", "AU Collect"),
 ]
 
 # The Australia yard is served by these two warehouses (Gabion1 AU, Corten AU);
@@ -103,38 +102,10 @@ class StockPickingType(models.Model):
         ]).ids
 
     def _au_picking_domain(self):
-        """The `stock.picking` domain a grouped card represents.
-
-        Pick/receipt groups are by operation type. Collect and Delivery cannot
-        be: Corten books collect orders on its Delivery type with the Collect
-        carrier, so collect is 'a collect type OR a delivery type with the
-        Collect carrier' and delivery is 'a delivery type without that carrier'.
-        """
+        """The `stock.picking` domain a grouped card represents (by operation
+        type; Collect vs Delivery is shown by the carrier column)."""
         self.ensure_one()
-        group = self.au_overview_group
-        if not group:
-            return [("picking_type_id", "in", self.ids)]
-        if group not in ("au_collect", "au_delivery"):
-            return [("picking_type_id", "in", self._au_sibling_ids())]
-
-        PickingType = self.env["stock.picking.type"]
-        collect_types = PickingType.search([("au_overview_group", "=", "au_collect")])
-        delivery_types = PickingType.search([("au_overview_group", "=", "au_delivery")])
-        collect_carriers = self.env["delivery.carrier"].sudo().search([
-            ("name", "ilike", "collect"),
-        ])
-        if group == "au_collect":
-            return [
-                "|",
-                ("picking_type_id", "in", collect_types.ids),
-                "&", ("picking_type_id", "in", delivery_types.ids),
-                     ("carrier_id", "in", collect_carriers.ids),
-            ]
-        return [
-            ("picking_type_id", "in", delivery_types.ids),
-            "|", ("carrier_id", "=", False),
-                 ("carrier_id", "not in", collect_carriers.ids),
-        ]
+        return [("picking_type_id", "in", self._au_sibling_ids())]
 
     @api.model
     def _gabion_setup_au_overview(self):
@@ -157,6 +128,10 @@ class StockPickingType(models.Model):
         )
         skip = (manufacturing | int_types).ids
 
+        legacy = self.search([("au_overview_group", "=", "au_collect")])
+        if legacy:
+            legacy.write({"au_overview_group": "au_delivery", "au_overview_lead": False})
+
         types = self.search([("warehouse_id", "in", warehouses.ids)]) | manufacturing
         for picking_type in types:
             if picking_type.id in skip or picking_type.au_overview_group:
@@ -165,9 +140,7 @@ class StockPickingType(models.Model):
                 picking_type.au_overview_group = "au_receipt"
                 continue
             name = (picking_type.name or "").lower()
-            if "collect" in name:
-                picking_type.au_overview_group = "au_collect"
-            elif "pick" in name:
+            if "pick" in name:
                 picking_type.au_overview_group = "au_pick"
             elif picking_type.code == "outgoing":
                 picking_type.au_overview_group = "au_delivery"
