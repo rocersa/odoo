@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_picking_type_kanban_gabion_au" model="ir.ui.view">
+        <field name="name">stock.picking.type.kanban.gabion.au</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="stock.stock_picking_type_kanban"/>
+        <field name="arch" type="xml">
+            <!-- The card title is the AU group label ("AU Pick") for grouped
+                 operations, and the record's own name otherwise. -->
+            <xpath expr="(//t[@t-name='card']//field[@name='name'])[1]" position="attributes">
+                <attribute name="name">au_overview_label</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

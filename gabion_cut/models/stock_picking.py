@@ -303,3 +303,27 @@ class StockPicking(models.Model):
             operation._validate_picking(picking)
         self.message_post(body="Dispatched: %s" % ", ".join(out.mapped("name")))
         return True
+
+    def get_action_click_graph(self):
+        """Keep a graph click combined across the AU group's operation types."""
+        action = super().get_action_click_graph()
+        PickingType = self.env["stock.picking.type"]
+        pt_id = (
+            self.env.context.get("search_default_picking_type_id")
+            or self.env.context.get("picking_type_id")
+        )
+        if not pt_id:
+            return action
+        try:
+            picking_type = PickingType.browse(int(pt_id))
+        except (TypeError, ValueError):
+            return action
+        if picking_type.au_overview_group:
+            action["domain"] = [
+                ("picking_type_id", "in", picking_type._au_sibling_ids()),
+            ]
+            context = dict(action.get("context") or {})
+            context.pop("search_default_picking_type_id", None)
+            context.pop("picking_type_id", None)
+            action["context"] = context
+        return action

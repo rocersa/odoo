@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Keep the internal manufacturing steps (Pick Components, Manufacturing,
-         Store Finished Product) out of the Inventory overview, and the Corten
-         manufacturing type too. They still show under Configuration > Operation
-         Types and in the Manufacturing app. -->
-    <record id="stock.stock_picking_type_action" model="ir.actions.act_window">
-        <field name="domain">[('hide_in_overview', '=', False)]</field>
-    </record>
+    <!-- Assign AU overview groups/leads and set the native Overview action
+         domain (also hides the internal manufacturing steps and the Corten
+         manufacturing type). Runs on install and every upgrade. -->
+    <function name="_gabion_setup_au_overview" model="stock.picking.type"/>
 </odoo>
