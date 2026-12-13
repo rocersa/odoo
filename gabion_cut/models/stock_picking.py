@@ -388,8 +388,11 @@ class StockPicking(models.Model):
     def _gabion_store_order_at(self, destination):
         """Move the whole order's reserved stock to ``destination``.
 
-        The picking, its moves and its move lines all follow, so the order is
-        still reserved and dispatch validates from the new location.
+        The reservations are released, the reserved quantities are relocated,
+        and Odoo's own reservation engine re-reserves them at the destination.
+        That keeps the move state honest (still ready) instead of leaving a
+        dangling reservation. The picking and its moves follow the stock, so
+        dispatch validates from where the order actually sits.
         """
         self.ensure_one()
         self._check_gabion_store_at()
@@ -402,35 +405,46 @@ class StockPicking(models.Model):
             raise UserError("Choose an internal location to store the order in.")
         if destination.company_id and destination.company_id != self.company_id:
             raise UserError("Choose a location in the order's company.")
+        if any(move.picked for move in self.move_ids):
+            raise UserError("Unpick the order before storing it at another location.")
 
-        Quant = self.env["stock.quant"].sudo()
+        # What is reserved now, per product/lot/package/owner. Unreserving
+        # deletes the move lines, so this has to be read first.
+        stock = {}
         for line in self.move_line_ids:
             quantity = line.quantity_product_uom
-            if not (quantity and line.product_id.is_storable):
+            if not quantity or not line.product_id.is_storable:
                 continue
+            key = (line.product_id.id, line.lot_id.id, line.package_id.id, line.owner_id.id)
+            bucket = stock.setdefault(key, {
+                "product": line.product_id,
+                "lot": line.lot_id,
+                "package": line.package_id,
+                "owner": line.owner_id,
+                "quantity": 0.0,
+            })
+            bucket["quantity"] += quantity
+
+        self.do_unreserve()
+        Quant = self.env["stock.quant"].sudo()
+        for bucket in stock.values():
             quant_vals = {
-                "lot_id": line.lot_id,
-                "package_id": line.package_id,
-                "owner_id": line.owner_id,
+                "lot_id": bucket["lot"],
+                "package_id": bucket["package"],
+                "owner_id": bucket["owner"],
             }
             Quant._update_available_quantity(
-                line.product_id,
-                source,
-                quantity=-quantity,
-                reserved_quantity=-quantity,
-                **quant_vals,
+                bucket["product"], source,
+                quantity=-bucket["quantity"], **quant_vals
             )
             Quant._update_available_quantity(
-                line.product_id,
-                destination,
-                quantity=quantity,
-                reserved_quantity=quantity,
-                **quant_vals,
+                bucket["product"], destination,
+                quantity=bucket["quantity"], **quant_vals
             )
 
         self.move_ids.write({"location_id": destination.id})
-        self.move_line_ids.write({"location_id": destination.id})
         self.write({"location_id": destination.id})
+        self.action_assign()
         self.message_post(body=(
             "Stored at: %s -> %s (%s)"
             % (source.complete_name, destination.complete_name, self.env.user.name)
