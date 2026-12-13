@@ -57,6 +57,20 @@ class StockPicking(models.Model):
         copy=False,
         help="Where the whole order's stock sits while it waits to leave.",
     )
+    gabion_store_badge = fields.Char(
+        string="Location",
+        compute="_compute_gabion_store_badge",
+        help="List badge for where the order is stored while it waits.",
+    )
+
+    @api.depends("state", "gabion_store_location_id")
+    def _compute_gabion_store_badge(self):
+        for picking in self:
+            location = picking.gabion_store_location_id
+            if location and picking.state not in ("done", "cancel"):
+                picking.gabion_store_badge = "In %s" % location.name
+            else:
+                picking.gabion_store_badge = False
 
     @api.depends(
         "state",

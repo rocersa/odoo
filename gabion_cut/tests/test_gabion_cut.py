@@ -215,10 +215,12 @@ class TestGabionCut(TransactionCase):
         self.assertEqual(picking.move_ids.location_id, output)
         self.assertEqual(picking.move_line_ids.location_id, cage)
         self.assertEqual(picking.gabion_store_location_id, cage)
+        self.assertEqual(picking.gabion_store_badge, "In Cage")
         self.assertEqual(picking.state, "assigned")
         self.assertEqual(self._quant_qty(self.part_1800_375, output), (0.0, 0.0))
         self.assertEqual(self._quant_qty(self.part_1800_375, cage), (1.0, 1.0))
 
         self.env["gabion.cut.operation"]._validate_picking(picking)
         self.assertEqual(picking.state, "done")
+        self.assertFalse(picking.gabion_store_badge)
         self.assertEqual(self._quant_qty(self.part_1800_375, cage), (0.0, 0.0))
