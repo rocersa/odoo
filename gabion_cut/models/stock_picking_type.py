@@ -137,6 +137,36 @@ class StockPickingType(models.Model):
         ]
 
     @api.model
+    def _gabion_align_collect_routes(self, warehouses):
+        """Point each AU 'Collect in 2 steps' push rule at the Collect type.
+
+        Corten's collect route was still pushing with the Delivery type, so its
+        collect orders were booked under Delivery. Gabion's already used its
+        Collect type. Align both, so the split is by operation type (robust),
+        not by carrier.
+        """
+        Route = self.env["stock.route"].sudo()
+        Rule = self.env["stock.rule"].sudo()
+        for warehouse in warehouses:
+            collect_type = self.search([
+                ("company_id", "=", warehouse.company_id.id),
+                ("name", "ilike", "collect"),
+            ], limit=1)
+            if not collect_type:
+                continue
+            routes = Route.search([
+                ("name", "=like", "%s: Collect%%" % warehouse.name),
+            ])
+            rules = Rule.search([
+                ("route_id", "in", routes.ids),
+                ("action", "=", "push"),
+                ("location_dest_id.usage", "=", "customer"),
+            ])
+            wrong = rules.filtered(lambda rule: rule.picking_type_id != collect_type)
+            if wrong:
+                wrong.picking_type_id = collect_type
+
+    @api.model
     def _gabion_setup_au_overview(self):
         """Assign AU groups/leads, then set the native Overview action domain.
 
@@ -148,6 +178,7 @@ class StockPickingType(models.Model):
         warehouses = self.env["stock.warehouse"].sudo().search([
             ("code", "in", AU_WAREHOUSE_CODES),
         ])
+        self._gabion_align_collect_routes(warehouses)
         in_types = warehouses.in_type_id
         int_types = warehouses.int_type_id
         manufacturing = (
