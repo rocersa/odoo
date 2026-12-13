@@ -102,6 +102,40 @@ class StockPickingType(models.Model):
             ("au_overview_group", "=", self.au_overview_group),
         ]).ids
 
+    def _au_picking_domain(self):
+        """The `stock.picking` domain a grouped card represents.
+
+        Pick/receipt groups are by operation type. Collect and Delivery cannot
+        be: Corten books collect orders on its Delivery type with the Collect
+        carrier, so collect is 'a collect type OR a delivery type with the
+        Collect carrier' and delivery is 'a delivery type without that carrier'.
+        """
+        self.ensure_one()
+        group = self.au_overview_group
+        if not group:
+            return [("picking_type_id", "in", self.ids)]
+        if group not in ("au_collect", "au_delivery"):
+            return [("picking_type_id", "in", self._au_sibling_ids())]
+
+        PickingType = self.env["stock.picking.type"]
+        collect_types = PickingType.search([("au_overview_group", "=", "au_collect")])
+        delivery_types = PickingType.search([("au_overview_group", "=", "au_delivery")])
+        collect_carriers = self.env["delivery.carrier"].sudo().search([
+            ("name", "ilike", "collect"),
+        ])
+        if group == "au_collect":
+            return [
+                "|",
+                ("picking_type_id", "in", collect_types.ids),
+                "&", ("picking_type_id", "in", delivery_types.ids),
+                     ("carrier_id", "in", collect_carriers.ids),
+            ]
+        return [
+            ("picking_type_id", "in", delivery_types.ids),
+            "|", ("carrier_id", "=", False),
+                 ("carrier_id", "not in", collect_carriers.ids),
+        ]
+
     @api.model
     def _gabion_setup_au_overview(self):
         """Assign AU groups/leads, then set the native Overview action domain.
@@ -165,13 +199,10 @@ class StockPickingType(models.Model):
         super()._compute_picking_count()
         Picking = self.env["stock.picking"]
         for record in self.filtered("au_overview_group"):
-            ids = record._au_sibling_ids()
+            picking_domain = record._au_picking_domain()
             for field_name, domain in COUNT_DOMAINS.items():
                 record[field_name] = Picking.search_count(
-                    domain + [
-                        ("state", "not in", ("done", "cancel")),
-                        ("picking_type_id", "in", ids),
-                    ]
+                    domain + [("state", "not in", ("done", "cancel"))] + picking_domain
                 )
 
     def _compute_move_count(self):
@@ -187,10 +218,10 @@ class StockPickingType(models.Model):
         Picking = self.env["stock.picking"]
         result = []
         for record in self:
-            pickings = Picking.search([
-                ("picking_type_id", "in", record._au_sibling_ids()),
-                ("state", "in", ["assigned", "waiting", "confirmed"]),
-            ])
+            pickings = Picking.search(
+                [("state", "in", ["assigned", "waiting", "confirmed"])]
+                + record._au_picking_domain()
+            )
             result.append((
                 record.id,
                 pickings.mapped("scheduled_date"),
@@ -201,9 +232,7 @@ class StockPickingType(models.Model):
     def _get_action(self, action_xmlid):
         action = super()._get_action(action_xmlid)
         if self.au_overview_group:
-            action["domain"] = [
-                ("picking_type_id", "in", self._au_sibling_ids()),
-            ]
+            action["domain"] = self._au_picking_domain()
         return action
 
     def get_action_picking_type_moves_analysis(self):

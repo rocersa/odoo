@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Gabion Cut Plan to MRP (staging experiment)",
-    "version": "19.0.1.6.2",
+    "version": "19.0.1.6.3",
     "summary": "Turn a gabion cut plan into a visible, per-PO manufacturing order",
     "description": """
 Gabion cut plan to MRP (staging experiment).
@@ -23,6 +23,7 @@ script is gabion_cut/TESTING.md.
         "base_setup",
         "mrp",
         "sale_mrp",
+        "delivery",
         "stock",
         "product",
     ],

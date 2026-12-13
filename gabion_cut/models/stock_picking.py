@@ -319,9 +319,7 @@ class StockPicking(models.Model):
         except (TypeError, ValueError):
             return action
         if picking_type.au_overview_group:
-            action["domain"] = [
-                ("picking_type_id", "in", picking_type._au_sibling_ids()),
-            ]
+            action["domain"] = picking_type._au_picking_domain()
             context = dict(action.get("context") or {})
             context.pop("search_default_picking_type_id", None)
             context.pop("picking_type_id", None)
