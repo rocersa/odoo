@@ -13,8 +13,9 @@
                     <field name="warehouse_id" invisible="1"/>
                 </group>
                 <div class="alert alert-info" role="status">
-                    Moves the whole order, stock and reservation, to the chosen
-                    location. Dispatch still records from where the order sits.
+                    Moves the whole order's stock into the chosen bay under the
+                    output. The delivery stays ready; dispatch takes the stock
+                    from where it sits.
                 </div>
                 <footer>
                     <button name="action_move" type="object" string="Move order"

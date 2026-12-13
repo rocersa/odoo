@@ -50,6 +50,13 @@ class StockPicking(models.Model):
         help="True for an open delivery order (an internal-to-customer outgoing "
              "pick) whose stock is reserved and waiting to leave.",
     )
+    gabion_store_location_id = fields.Many2one(
+        "stock.location",
+        string="Stored at",
+        readonly=True,
+        copy=False,
+        help="Where the whole order's stock sits while it waits to leave.",
+    )
 
     @api.depends(
         "state",
@@ -360,7 +367,9 @@ class StockPicking(models.Model):
             "target": "new",
             "context": {
                 "default_picking_id": self.id,
-                "default_location_id": self.location_id.id,
+                "default_location_id": (
+                    self.gabion_store_location_id.id or self.location_id.id
+                ),
             },
         }
 
@@ -386,37 +395,46 @@ class StockPicking(models.Model):
             raise UserError("The order is not in an internal location.")
 
     def _gabion_store_order_at(self, destination):
-        """Move the whole order's reserved stock to ``destination``.
+        """Move the order's stock to ``destination`` under its source location.
 
-        The reservations are released, the reserved quantities are relocated,
-        and Odoo's own reservation engine re-reserves them at the destination.
-        That keeps the move state honest (still ready) instead of leaving a
-        dangling reservation. The picking and its moves follow the stock, so
-        dispatch validates from where the order actually sits.
+        The delivery keeps its source (the output) and only the stock and the
+        reservation move down into the chosen bay. Odoo reserves a move from its
+        source and all its child locations, so the picking stays Ready and
+        dispatch still takes the stock from where it actually sits.
         """
         self.ensure_one()
         self._check_gabion_store_at()
         source = self.location_id
         if not source:
             raise UserError("The order has no source location to move from.")
-        if destination == source:
-            raise UserError("The order is already at %s." % destination.display_name)
         if destination.usage != "internal":
             raise UserError("Choose an internal location to store the order in.")
         if destination.company_id and destination.company_id != self.company_id:
             raise UserError("Choose a location in the order's company.")
-        if any(move.picked for move in self.move_ids):
-            raise UserError("Unpick the order before storing it at another location.")
+        if not destination._child_of(source):
+            raise UserError(
+                "Choose a location under %s so the delivery can still reserve "
+                "its stock." % source.complete_name
+            )
+        current_locations = self.move_line_ids.location_id
+        if current_locations and set(current_locations.ids) == {destination.id}:
+            raise UserError("The order is already at %s." % destination.display_name)
 
-        # What is reserved now, per product/lot/package/owner. Unreserving
-        # deletes the move lines, so this has to be read first.
+        # What the lines hold now, per current location/product/lot/package/owner.
         stock = {}
         for line in self.move_line_ids:
             quantity = line.quantity_product_uom
             if not quantity or not line.product_id.is_storable:
                 continue
-            key = (line.product_id.id, line.lot_id.id, line.package_id.id, line.owner_id.id)
+            key = (
+                line.location_id.id,
+                line.product_id.id,
+                line.lot_id.id,
+                line.package_id.id,
+                line.owner_id.id,
+            )
             bucket = stock.setdefault(key, {
+                "location": line.location_id,
                 "product": line.product_id,
                 "lot": line.lot_id,
                 "package": line.package_id,
@@ -425,7 +443,9 @@ class StockPicking(models.Model):
             })
             bucket["quantity"] += quantity
 
-        self.do_unreserve()
+        # Move the quantity (leaving the reservations) to the bay. Writing each
+        # move line's source then moves its reservation with it, without
+        # touching the move, so the picking state does not change.
         Quant = self.env["stock.quant"].sudo()
         for bucket in stock.values():
             quant_vals = {
@@ -434,7 +454,7 @@ class StockPicking(models.Model):
                 "owner_id": bucket["owner"],
             }
             Quant._update_available_quantity(
-                bucket["product"], source,
+                bucket["product"], bucket["location"],
                 quantity=-bucket["quantity"], **quant_vals
             )
             Quant._update_available_quantity(
@@ -442,11 +462,10 @@ class StockPicking(models.Model):
                 quantity=bucket["quantity"], **quant_vals
             )
 
-        self.move_ids.write({"location_id": destination.id})
-        self.write({"location_id": destination.id})
-        self.action_assign()
+        self.move_line_ids.write({"location_id": destination.id})
+        self.write({"gabion_store_location_id": destination.id})
         self.message_post(body=(
-            "Stored at: %s -> %s (%s)"
-            % (source.complete_name, destination.complete_name, self.env.user.name)
+            "Stored at: %s (%s)"
+            % (destination.complete_name, self.env.user.name)
         ))
         return True

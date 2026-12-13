@@ -209,9 +209,12 @@ class TestGabionCut(TransactionCase):
 
         picking._gabion_store_order_at(cage)
 
-        self.assertEqual(picking.location_id, cage)
-        self.assertEqual(picking.move_ids.location_id, cage)
+        # The delivery keeps the output as its source and stays ready; only the
+        # stock and the move lines move down into the bay.
+        self.assertEqual(picking.location_id, output)
+        self.assertEqual(picking.move_ids.location_id, output)
         self.assertEqual(picking.move_line_ids.location_id, cage)
+        self.assertEqual(picking.gabion_store_location_id, cage)
         self.assertEqual(picking.state, "assigned")
         self.assertEqual(self._quant_qty(self.part_1800_375, output), (0.0, 0.0))
         self.assertEqual(self._quant_qty(self.part_1800_375, cage), (1.0, 1.0))

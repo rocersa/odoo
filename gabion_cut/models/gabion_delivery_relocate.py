@@ -34,9 +34,9 @@ class GabionDeliveryRelocate(models.TransientModel):
         "stock.location",
         string="Store at",
         required=True,
-        domain="[('usage', '=', 'internal'), ('warehouse_id', '=', warehouse_id)]",
-        help="The internal location the whole order sits in while it waits to "
-             "leave, such as a bay in the output.",
+        domain="[('usage', '=', 'internal'), ('id', 'child_of', current_location_id)]",
+        help="A location under the order's current source, such as a bay in the "
+             "output. The delivery keeps the source and moves its stock here.",
     )
 
     def action_move(self):
