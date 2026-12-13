@@ -463,6 +463,10 @@ class StockPicking(models.Model):
             )
 
         self.move_line_ids.write({"location_id": destination.id})
+        if self.state in ("confirmed", "waiting"):
+            # Defensive: if moving the lines dropped the assignment, reserve
+            # again from the delivery's source, which includes the bay.
+            self.action_assign()
         self.write({"gabion_store_location_id": destination.id})
         self.message_post(body=(
             "Stored at: %s (%s)"
