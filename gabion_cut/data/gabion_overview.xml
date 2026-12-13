@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Keep the internal manufacturing steps (Pick Components, Manufacturing,
+         Store Finished Product) out of the Inventory overview. They still show
+         under Configuration > Operation Types and in the Manufacturing app. -->
+    <record id="stock.stock_picking_type_action" model="ir.actions.act_window">
+        <field name="domain">[('gabion_hide_overview', '=', False)]</field>
+    </record>
+</odoo>

@@ -8,3 +8,4 @@ from . import stock_picking
 from . import mrp_production
 from . import gabion_cut_plan
 from . import gabion_cut_demo
+from . import stock_picking_type
