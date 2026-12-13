@@ -233,6 +233,10 @@ class StockPickingType(models.Model):
         action = super()._get_action(action_xmlid)
         if self.au_overview_group:
             action["domain"] = self._au_picking_domain()
+            # Title the combined list with the AU label, not the lead record's
+            # name (e.g. "AU Delivery", not "Corten Steel AU: ...").
+            action["name"] = self.au_overview_label
+            action["display_name"] = self.au_overview_label
         return action
 
     def get_action_picking_type_moves_analysis(self):

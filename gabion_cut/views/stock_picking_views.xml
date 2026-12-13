@@ -36,4 +36,17 @@
             </xpath>
         </field>
     </record>
+    <record id="view_picking_tree_company_first" model="ir.ui.view">
+        <field name="name">stock.picking.list.company.first</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='company_id'][@optional='show']" position="attributes">
+                <attribute name="column_invisible">True</attribute>
+            </xpath>
+            <xpath expr="//list/field[@name='priority']" position="before">
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
