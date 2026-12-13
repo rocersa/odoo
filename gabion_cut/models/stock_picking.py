@@ -44,26 +44,24 @@ class StockPicking(models.Model):
         string="Cut MOs",
         compute="_compute_gabion_cut_mo_count",
     )
-    gabion_collect_pending = fields.Boolean(
-        string="Awaiting Collection",
-        compute="_compute_gabion_collect_pending",
-        help="True for an open collect order (an internal-to-customer pick from "
-             "a collect picking type) whose stock waits for the customer.",
+    gabion_store_available = fields.Boolean(
+        string="Can Store at Location",
+        compute="_compute_gabion_store_available",
+        help="True for an open delivery order (an internal-to-customer outgoing "
+             "pick) whose stock is reserved and waiting to leave.",
     )
 
     @api.depends(
         "state",
         "picking_type_id.code",
-        "picking_type_id.sequence_code",
         "location_id.usage",
         "location_dest_id.usage",
     )
-    def _compute_gabion_collect_pending(self):
+    def _compute_gabion_store_available(self):
         for picking in self:
-            picking.gabion_collect_pending = bool(
+            picking.gabion_store_available = bool(
                 picking.state in ("confirmed", "assigned", "waiting")
                 and picking.picking_type_id.code == "outgoing"
-                and picking.picking_type_id.sequence_code == "COL"
                 and picking.location_dest_id.usage == "customer"
                 and (not picking.location_id or picking.location_id.usage == "internal")
             )
@@ -350,14 +348,14 @@ class StockPicking(models.Model):
             action["context"] = context
         return action
 
-    def action_gabion_collect_relocate(self):
-        """Open the wizard that stores this collect order at a location."""
+    def action_gabion_store_at(self):
+        """Open the wizard that stores this delivery order at a location."""
         self.ensure_one()
-        self._check_gabion_collect_relocation()
+        self._check_gabion_store_at()
         return {
             "type": "ir.actions.act_window",
             "name": "Store order at a location",
-            "res_model": "gabion.collect.relocate",
+            "res_model": "gabion.delivery.relocate",
             "view_mode": "form",
             "target": "new",
             "context": {
@@ -366,7 +364,7 @@ class StockPicking(models.Model):
             },
         }
 
-    def _check_gabion_collect_relocation(self):
+    def _check_gabion_store_at(self):
         self.ensure_one()
         if not (self.company_id and self.company_id.gabion_cut_enabled):
             raise UserError("The Gabion tools are not enabled for this company.")
@@ -377,24 +375,24 @@ class StockPicking(models.Model):
             )
         if self.state not in ("confirmed", "assigned", "waiting"):
             raise UserError(
-                "Store the order while it is waiting for collection, not when "
+                "Store the order while it is waiting to leave, not when "
                 "it is %s." % self.state
             )
         if self.picking_type_id.code != "outgoing":
-            raise UserError("Only an outbound collect order can be stored.")
+            raise UserError("Only an outbound delivery can be stored.")
         if self.location_dest_id.usage != "customer":
             raise UserError("Only a pick that delivers to a customer can be stored.")
         if self.location_id and self.location_id.usage != "internal":
             raise UserError("The order is not in an internal location.")
 
-    def _gabion_relocate_collect(self, destination):
+    def _gabion_store_order_at(self, destination):
         """Move the whole order's reserved stock to ``destination``.
 
         The picking, its moves and its move lines all follow, so the order is
         still reserved and dispatch validates from the new location.
         """
         self.ensure_one()
-        self._check_gabion_collect_relocation()
+        self._check_gabion_store_at()
         source = self.location_id
         if not source:
             raise UserError("The order has no source location to move from.")
@@ -434,7 +432,7 @@ class StockPicking(models.Model):
         self.move_line_ids.write({"location_id": destination.id})
         self.write({"location_id": destination.id})
         self.message_post(body=(
-            "Stored for collection: %s -> %s (%s)"
+            "Stored at: %s -> %s (%s)"
             % (source.complete_name, destination.complete_name, self.env.user.name)
         ))
         return True

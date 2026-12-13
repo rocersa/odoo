@@ -188,7 +188,7 @@ class TestGabionCut(TransactionCase):
             sum(quants.mapped("reserved_quantity")),
         )
 
-    def test_collect_order_moves_as_a_whole_to_a_location(self):
+    def test_delivery_order_moves_as_a_whole_to_a_location(self):
         self.company.gabion_cut_enabled = True
         output = self.env["stock.location"].create({
             "name": "Test Output",
@@ -205,8 +205,9 @@ class TestGabionCut(TransactionCase):
         self._stock(self.part_1800_375, 1, location=output)
         picking = self._pick("GAB-COLLECT", self.part_1800_375, 1, location=output)
         self.assertEqual(picking.state, "assigned")
+        self.assertTrue(picking.gabion_store_available)
 
-        picking._gabion_relocate_collect(cage)
+        picking._gabion_store_order_at(cage)
 
         self.assertEqual(picking.location_id, cage)
         self.assertEqual(picking.move_ids.location_id, cage)

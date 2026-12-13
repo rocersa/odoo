@@ -35,7 +35,7 @@ script is gabion_cut/TESTING.md.
         "views/stock_picking_views.xml",
         "views/stock_picking_type_views.xml",
         "views/gabion_cut_operation_views.xml",
-        "views/gabion_collect_relocate_views.xml",
+        "views/gabion_delivery_relocate_views.xml",
         "views/mrp_production_views.xml",
         "views/gabion_cut_plan_views.xml",
         "views/gabion_cut_demo_views.xml",
