@@ -587,7 +587,7 @@ class GabionCut(models.AbstractModel):
         group_name = payload.get("origin") or picking.sale_id.name or picking.origin or picking.name
         group = self.env["mrp.production.group"].create({"name": group_name})
 
-        mo = self.env["mrp.production"].create({
+        mo = self.env["mrp.production"].with_company(company).create({
             "product_id": main_product.id,
             "product_qty": main["qty"],
             "product_uom_id": main_product.uom_id.id,
@@ -606,7 +606,7 @@ class GabionCut(models.AbstractModel):
         })
 
         # Raw move: the source panel is consumed from the input location.
-        self.env["stock.move"].create({
+        self.env["stock.move"].with_company(company).create({
             "origin": group_name,
             "product_id": source.id,
             "product_uom_qty": payload["source_qty"],
@@ -624,7 +624,7 @@ class GabionCut(models.AbstractModel):
         # Confirm the MO before adding manual finished moves. In draft, Odoo's
         # `move_finished_ids` compute rebuilds the finished moves from the BoM
         # and deletes any manual one; a confirmed MO keeps them.
-        mo.action_confirm()
+        mo.with_company(company).action_confirm()
         # With a multi-step warehouse the MO's source is Pre-Production, so
         # Odoo's own routing generates the Pick Components transfer (Stock ->
         # Pre-Production) at confirmation. Do not create a second one here.
@@ -722,7 +722,7 @@ class GabionCut(models.AbstractModel):
     def _add_finished_move(self, mo, company, location, product, qty,
                            delivery_moves, group_name, picking_type,
                            reference_ids):
-        move = self.env["stock.move"].create({
+        move = self.env["stock.move"].with_company(company).create({
             "origin": group_name,
             "product_id": product.id,
             "product_uom_qty": qty,
@@ -744,7 +744,7 @@ class GabionCut(models.AbstractModel):
         # One operation, "Cut". The yard treats the saw cut and the edge run as
         # one cut, so the MO shows a single work order; the two time estimates
         # are added into its planned duration.
-        self.env["mrp.workorder"].create({
+        self.env["mrp.workorder"].with_company(mo.company_id).create({
             "production_id": mo.id,
             "workcenter_id": self._workcentre(mo.company_id).id,
             "name": "Cut",
@@ -826,7 +826,7 @@ class GabionCut(models.AbstractModel):
             source_qty = sum(line.get("source_qty", 0.0) for line in group)
             mo = self.create_cut_order({
                 "picking_id": picking.id,
-                "company_id": picking.company_id.id,
+                "company_id": (picking.sale_id.company_id or picking.company_id).id,
                 "location_id": picking.location_id.id,
                 "source_id": source_id,
                 "source_qty": source_qty,

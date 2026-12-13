@@ -12,6 +12,21 @@ class StockPicking(models.Model):
         string="Gabion Cut Enabled",
         help="The cut tools show only when the company setting is on.",
     )
+    gabion_cut_here = fields.Boolean(
+        string="Gabion Cut in Active Company",
+        compute="_compute_gabion_cut_here",
+        help="True only when the record belongs to the active company and that "
+             "company has the Gabion cut plan enabled. Stops cross-company runs.",
+    )
+
+    @api.depends("company_id")
+    def _compute_gabion_cut_here(self):
+        for picking in self:
+            picking.gabion_cut_here = bool(
+                picking.company_id
+                and picking.env.company == picking.company_id
+                and picking.company_id.gabion_cut_enabled
+            )
     gabion_cut_available = fields.Boolean(
         string="Manufacture Possible",
         compute="_compute_gabion_cut",
@@ -221,6 +236,12 @@ class StockPicking(models.Model):
         self.ensure_one()
         if not (self.company_id and self.company_id.gabion_cut_enabled):
             raise UserError("The Gabion cut plan is not enabled for this company.")
+        if self.env.company != self.company_id:
+            raise UserError(
+                "This pick belongs to %s. Switch to that company to run the "
+                "operation, so the MOs and pick are all in one company."
+                % self.company_id.name
+            )
         # Ensure the cut MOs exist (idempotent per pick/source), so the operation
         # is the single entry point: create the MOs, capture the paper notes, post.
         planner = self.env["gabion.cut"]
@@ -259,6 +280,11 @@ class StockPicking(models.Model):
         self.ensure_one()
         if not (self.company_id and self.company_id.gabion_cut_enabled):
             raise UserError("The Gabion cut plan is not enabled for this company.")
+        if self.env.company != self.company_id:
+            raise UserError(
+                "This pick belongs to %s. Switch to that company to dispatch."
+                % self.company_id.name
+            )
         if not self.sale_id:
             raise UserError("This pick is not linked to a sales order.")
         out = self.env["stock.picking"].search([
