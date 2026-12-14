@@ -123,6 +123,33 @@ class TestPickOnPayment(TransactionCase):
         self.assertEqual(order.pick_release_user_id, self.env.user)
         self.assertTrue(order.pick_release_date)
 
+    def test_manual_release_creates_pick_on_locked_order(self):
+        # Production auto-locks on confirmation (sale.group_auto_done_setting).
+        # The manual release must still create the delivery and leave the order
+        # locked.
+        order = self._order(self.product)
+        order.action_confirm()
+        order.action_lock()
+        self.assertTrue(order.locked)
+        self.assertFalse(order.picking_ids)
+
+        order.action_sale_pick_create_delivery()
+
+        active = order.picking_ids.filtered(lambda picking: picking.state != "cancel")
+        self.assertEqual(len(active), 1)
+        self.assertTrue(order.locked)
+
+    def test_payment_release_creates_pick_on_locked_order(self):
+        order, invoice = self._confirmed_invoiced(self.product)
+        order.action_lock()
+        self.assertTrue(order.locked)
+        self.assertFalse(order.picking_ids)
+
+        self._register_payment(invoice)
+
+        self.assertEqual(len(order.picking_ids), 1)
+        self.assertTrue(order.locked)
+
     def test_cancelled_pick_is_not_recreated_automatically(self):
         order, invoice = self._confirmed_invoiced(self.product)
         order.action_sale_pick_create_delivery()

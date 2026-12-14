@@ -3,13 +3,18 @@ import re
 
 from odoo import models
 
-# The two panel-margin categories that hold the S00299 kitset panels. The
-# storefront's `update_retail_cost()` proxies a non-standard length to the next
-# standard length the catalogue sells on every Gabions product; the Odoo quote
-# must mirror that rule here so the two bases agree.
+# Every custom panel-margin category the catalogue sells. The storefront's
+# `update_retail_cost()` proxies a non-standard length to the next standard
+# length the catalogue sells on every Gabions product; the Odoo quote must
+# mirror that rule here so the two bases agree. Margin 1 and 2 held the S00299
+# kitset panels; Margin 3 to 6 are the other 377 proxied panel SKUs.
 PANEL_CATEGORY_NAMES = frozenset({
     "gabion panel margin 1 custom",
     "gabion panel margin 2 custom",
+    "gabion panel margin 3 custom",
+    "gabion panel margin 4 custom",
+    "gabion panel margin 5 custom",
+    "gabion panel margin 6 custom",
 })
 
 # A Gabion panel code: gauge prefix and two dimensions in mm, e.g.

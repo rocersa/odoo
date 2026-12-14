@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Sale Pick On Payment",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "summary": "Create the delivery when the invoice is paid, not at confirmation",
     "description": """
 Sale pick on payment
@@ -36,6 +36,11 @@ What it does
   customer. A manual release records who released it and when (on the order and
   in the chatter), so a release can be seen after the fact. Pressing it again
   reuses the existing delivery.
+- Works on a fully locked order. Every confirmed order is auto-locked by the
+  *Lock Confirmed Orders* setting, and ``sale_stock`` skips the launch on a
+  locked order. Both the manual and the paid release clear the lock for the
+  launch and restore it, so the delivery is created while the order stays
+  locked.
 
 Decisions (Harry, 2026-11-26)
 -----------------------------
