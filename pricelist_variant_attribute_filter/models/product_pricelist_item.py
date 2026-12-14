@@ -72,9 +72,18 @@ class ProductPricelistItem(models.Model):
         Looks for two numeric mm attributes on the variant (e.g.
         "Long Edge: 1500 mm", "Short Edge: 600 mm") and returns their product.
         Returns None if two numeric dimensions cannot be found.
+
+        Descriptive dimensions can be ``no_variant`` (they do not create or
+        configure variants). Odoo does not store those values on the variant, so
+        fall back to the single-value attribute lines of the variant's template.
         """
+        ptavs = product.product_template_attribute_value_ids
+        if not ptavs and product._name == 'product.product':
+            ptavs = product.product_tmpl_id.attribute_line_ids.filtered(
+                lambda line: len(line.value_ids) == 1
+            ).product_template_value_ids.filtered('ptav_active')
         dims = []
-        for ptav in product.product_template_attribute_value_ids:
+        for ptav in ptavs:
             val_name = ptav.product_attribute_value_id.name or ''
             match = re.match(r'^(\d+(?:\.\d+)?)\s*mm$', val_name.strip())
             if match:
