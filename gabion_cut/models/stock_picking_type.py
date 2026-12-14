@@ -51,7 +51,8 @@ class StockPickingType(models.Model):
     )
     au_overview_lead = fields.Boolean(
         string="AU Overview Lead",
-        help="The one operation in an AU group that renders as the combined card.",
+        help="One operation per AU company that can render as the combined card. "
+             "Only the active company's lead is shown at a time.",
     )
     au_overview_label = fields.Char(
         compute="_compute_au_overview_label",
@@ -65,6 +66,23 @@ class StockPickingType(models.Model):
             picking_type.au_overview_label = (
                 labels.get(picking_type.au_overview_group) or picking_type.name
             )
+
+    @api.depends("code", "au_overview_group", "au_overview_lead", "company_id")
+    def _compute_show_picking_type(self):
+        super()._compute_show_picking_type()
+        leads = self.filtered(lambda r: r.au_overview_lead and r.au_overview_group)
+        for group in set(leads.mapped("au_overview_group")):
+            group_leads = self.search([
+                ("au_overview_group", "=", group),
+                ("au_overview_lead", "=", True),
+            ])
+            # Prefer the lead in the active company; otherwise the first one.
+            chosen = (
+                group_leads.filtered(lambda r: r.company_id == self.env.company)
+                or group_leads.sorted("id")[:1]
+            )
+            for record in self.filtered(lambda r: r.au_overview_group == group):
+                record.show_picking_type = record in chosen
 
     @api.depends("code", "warehouse_id")
     def _compute_gabion_hide_overview(self):
@@ -116,6 +134,7 @@ class StockPickingType(models.Model):
         The domain excludes explicit ids (core `id` field only) so a renamed
         custom field can never leave a stale domain that breaks the screen.
         """
+        self = self.sudo()
         warehouses = self.env["stock.warehouse"].sudo().search([
             ("code", "in", AU_WAREHOUSE_CODES),
         ])
@@ -145,13 +164,21 @@ class StockPickingType(models.Model):
             elif picking_type.code == "outgoing":
                 picking_type.au_overview_group = "au_delivery"
 
+        # One lead per AU company, so the grouped card is visible whichever of
+        # the AU companies is the one currently selected. The overview still
+        # renders a single card: _compute_show_picking_type picks the lead for
+        # the active company and hides the others.
         for group, _label in AU_GROUPS:
             members = self.search([
                 ("au_overview_group", "=", group),
                 ("gabion_hide_overview", "=", False),
             ])
-            if members and not members.filtered("au_overview_lead"):
-                members.sorted("id")[:1].au_overview_lead = True
+            for company in members.mapped("company_id"):
+                company_members = members.filtered(
+                    lambda t, company=company: t.company_id == company
+                )
+                if not company_members.filtered("au_overview_lead"):
+                    company_members.sorted("id")[:1].au_overview_lead = True
 
         # Hide the manufacturing steps, both AU Internal Transfer types, and the
         # non-lead records of each AU group. Everything else (other companies)
