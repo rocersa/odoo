@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Brand pick list for stock.report_picking (the "Picking Operations"
+        report), used by **internal transfers and outgoing deliveries**. The
+        same template also prints receipts, which keep the stock layout, so
+        every change here is guarded on ``o.picking_type_id.code != 'incoming'``.
+
+        The pick list is printed **one line per product and source location**,
+        not one per kit: components shared by several kits are amalgamated
+        (quantity and weight summed) by ``stock.picking._brand_amalgamated_lines``.
+        Columns are Code | Product | From | Weight | Quantity. The barcode
+        column is dropped for these picking types; receipts keep it.
+
+        On an outgoing delivery, or any transfer that carries a customer
+        partner (a Corten pick list), the delivery address moves to the
+        top-left and the title moves to the right beside the barcode. A
+        transfer with no partner keeps the title top-left.
+
+        Widths and the enlarged delivery address live in brand_report.css,
+        scoped to the ``o_brand_pick`` class this template adds to the page.
+    -->
+    <template id="report_picking_brand_pick"
+              inherit_id="stock.report_picking"
+              name="Picking Operations — amalgamated product picklist">
+
+        <!-- Tag the page so brand_report.css can scope its rules to the brand
+             pick list. Static ``class`` is overwritten by ``t-attf-class``
+             (QWeb adds dynamic attrs after static ones), so the base classes
+             are repeated here. -->
+        <xpath expr="//div[hasclass('o_report_stockpicking_operations')]" position="attributes">
+            <attribute name="t-attf-class">page o_report_stockpicking_operations{{ ' o_brand_pick' if o.picking_type_id.code != 'incoming' else '' }}</attribute>
+        </xpath>
+
+        <!-- When a partner is set (an outgoing delivery, or a pick list such
+             as AUC/PICK), put the delivery address in the top-left where the
+             title sits and move the title to the right, with the barcode. A
+             plain internal transfer has no partner, and receipts keep the
+             stock layout, so both keep the title top-left. -->
+        <xpath expr="//div[h3[@t-field='o.picking_type_id.code']]" position="replace">
+            <t t-set="brand_dest" t-value="o._brand_delivery_partner()"/>
+            <t t-if="brand_dest">
+                <div class="col" name="div_pick_address">
+                    <div>
+                        <strong>Delivery Address:</strong>
+                        <t t-set="dest" t-value="brand_dest"/>
+                        <t t-set="dest_company" t-value="dest.commercial_company_name or dest.parent_id.name"/>
+                        <!-- Odoo's contact widget folds the partner and its
+                             company into one line ("Company, Person"). Print
+                             the name, then the company, then the address. -->
+                        <div class="o_pick_address_body">
+                            <div t-out="dest.name"/>
+                            <div t-if="dest_company and dest_company != dest.name" t-out="dest_company"/>
+                            <div t-out="dest" t-options='{"widget": "contact", "fields": ["address", "phone"], "no_marker": True, "phone_icons": True}'/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="col-4">
+                    <h3 t-field="o.picking_type_id.code"/>
+                    <h2 t-field="o.name">WH/OUT/00001</h2>
+                </div>
+            </t>
+        </xpath>
+        <!-- Right column: when an address is shown, the title lines above the
+             barcode are right-aligned (see brand_report.css) and the column is
+             sized to its content so the address gets the rest. -->
+        <xpath expr="//div[@name='right_box']" position="attributes">
+            <attribute name="t-attf-class">{{ 'col-auto text-nowrap' if o._brand_delivery_partner() else 'col-8' }}</attribute>
+        </xpath>
+
+        <!-- Header barcode (the picking reference, top-right). The base report
+             renders a 600 x 100 px PNG into 300 x 50 CSS px: about 1-2 px per
+             Code 128 module at the printed scale, so reportlab's antialiased
+             bar edges blur at A4 print size. Request a much larger PNG instead
+             (1800 x 592 px: ~10 px per module across the reference lengths the
+             companies use) with the quiet zone turned off, and let
+             brand_report.css print it at a fixed physical size with the quiet
+             zone as padding. The PNG is embedded in the PDF at up to 600 dpi,
+             so the bars keep crisp edges on the page. -->
+        <xpath expr="//div[@name='right_box']/div[@t-field='o.name']" position="attributes">
+            <attribute name="t-options">{'widget': 'barcode', 'symbology': 'Code128', 'width': 1800, 'height': 592, 'quiet': 0}</attribute>
+        </xpath>
+        <xpath expr="//div[@name='right_box']/div[@t-field='o.name']" position="before">
+            <div t-if="o._brand_delivery_partner()" name="div_pick_header">
+                <h3 t-field="o.picking_type_id.code"/>
+                <h2 t-field="o.name">WH/OUT/00001</h2>
+            </div>
+        </xpath>
+        <!-- Header row width. The stock row is a single horizontal box under
+             wkhtmltopdf's old -webkit-box: it ignores the base CSS's
+             flex-wrap, so every field sits on one line and the report
+             smart-shrinks the whole page to fit. With a carrier set the pick
+             row also carries Carrier, Weight and Shipping Method, and the
+             shrink gets strong enough to push the row past the printable
+             edge and to shrink the barcode with it. Drop Warehouse and
+             Contact — neither is needed on a pick list — so Order, Status,
+             Operator, Scheduled Date, Carrier, Weight and Shipping Method fit
+             and the page keeps its scale. Receipts keep the stock row. -->
+        <xpath expr="//div[@name='div_warehouse']" position="attributes">
+            <attribute name="t-if">o.picking_type_id.code == 'incoming'</attribute>
+        </xpath>
+        <xpath expr="//div[@name='div_contact']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <!-- Carrier, Weight and Shipping Method. stock_delivery.report_shipping2
+             adds these after div_picking_date, but that view only contributes
+             when it is applied at report time; on the staging database it is
+             not, so the three fields dropped out of the printed pick. Render
+             them here instead, so the pick report does not depend on that
+             inherited view. The brand inheritance of stock_delivery's view
+             below removes the stock copies where it does apply, so each field
+             prints once. -->
+        <xpath expr="//div[@name='div_picking_date']" position="after">
+            <div t-if="o.carrier_id" name="div_brand_carrier">
+                <strong>Carrier:</strong>
+                <p t-field="o.carrier_id"/>
+            </div>
+            <div t-if="o.shipping_weight" name="div_brand_weight">
+                <strong>Weight:</strong>
+                <br/>
+                <span t-field="o.shipping_weight" t-options="{'widget': 'float', 'precision': 2}"/>
+                <span t-field="o.weight_uom_name"/>
+            </div>
+            <div t-if="o.carrier_id" class="col" name="div_brand_shipping_method">
+                <strong>Shipping Method:</strong>
+                <p t-field="o.carrier_id">FedEx</p>
+            </div>
+        </xpath>
+        <!-- The delivery address now sits top-left: drop the row-2 copy. -->
+        <xpath expr="//div[@name='div_outgoing_address']" position="replace"/>
+        <!-- The Customer Address block only repeats the partner, which the
+             delivery address already shows: drop it. -->
+        <xpath expr="//div[@name='div_customer_address']" position="replace"/>
+
+        <!-- Header: Code before Product, From after Product, Weight before
+             Quantity (internal + outgoing), giving
+             Code | Product | From | Weight | Quantity. -->
+        <xpath expr="//th[@name='th_product']" position="before">
+            <th name="th_product_code" class="text-start" t-if="o.picking_type_id.code != 'incoming'">
+                <strong>Code</strong>
+            </th>
+        </xpath>
+        <xpath expr="//th[@name='th_product']" position="after">
+            <th name="th_source_location" class="text-start" t-if="o.picking_type_id.code != 'incoming'">
+                <strong>From</strong>
+            </th>
+        </xpath>
+        <xpath expr="//th[@name='th_quantity']" position="before">
+            <th name="th_weight" class="text-end" t-if="o.picking_type_id.code != 'incoming'">
+                <strong>Weight</strong>
+            </th>
+        </xpath>
+
+        <!-- Barcode: dropped from the brand pick list; receipts keep it. -->
+        <xpath expr="//th[@name='th_barcode']" position="attributes">
+            <attribute name="t-if">barcode_col_exists and o.picking_type_id.code == 'incoming'</attribute>
+        </xpath>
+
+        <!-- Base From/To columns: From is replaced by the head of this report's
+             own From column; To only remains on receipts. -->
+        <xpath expr="//t[@t-set='from_col_exists']" position="attributes">
+            <attribute name="t-value">False</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='to_col_exists']" position="attributes">
+            <attribute name="t-value">o.picking_type_id.code == 'incoming'</attribute>
+        </xpath>
+
+        <!-- Body: for the brand pick list, hide the stock per-move rows and
+             print the amalgamated product lines instead. -->
+        <xpath expr="//table[hasclass('o_main_table')]/tbody/t[@t-foreach]" position="attributes">
+            <attribute name="t-if">o.picking_type_id.code == 'incoming'</attribute>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]/tbody/t[@t-foreach]" position="before">
+            <t t-if="o.picking_type_id.code != 'incoming'">
+                <tr t-foreach="o._brand_amalgamated_lines()" t-as="line">
+                    <t t-set="product" t-value="line['product']"/>
+                    <td class="text-start">
+                        <span t-out="product.default_code"/>
+                    </td>
+                    <td class="text-start">
+                        <span t-out="product.name"/>
+                    </td>
+                    <td class="text-start">
+                        <span t-out="line['location'].complete_name"/>
+                    </td>
+                    <td class="text-end">
+                        <span t-out="line['weight']" t-options="{'widget': 'float', 'precision': 2}"/>
+                        <span t-out="product.weight_uom_name"/>
+                    </td>
+                    <td class="o_td_quantity text-end">
+                        <span t-out="format_number(line['quantity'])" class="text-nowrap"/>
+                    </td>
+                </tr>
+            </t>
+        </xpath>
+    </template>
+
+    <!--
+        stock_delivery adds a "Weight:" (o.shipping_weight) to the picking
+        header row, shown at the field's own digits. Print it to 2dp so it
+        matches the picklist's Weight column.
+    -->
+    <template id="report_picking_header_weight"
+              inherit_id="stock_delivery.report_shipping2"
+              name="Picking Operations — brand renders the carrier block">
+        <!-- stock_delivery adds Carrier, Weight and Shipping Method after
+             div_picking_date. Brand renders those itself (see
+             report_picking_brand_pick), so remove the stock copies here, where
+             this view is only applied if stock_delivery's view is. The
+             not(@name='div_brand_…') guards keep brand's own nodes if view
+             application order ever puts them first. -->
+        <xpath expr="//div[strong[normalize-space(text())='Carrier:']][not(@name='div_brand_carrier')]" position="replace"/>
+        <xpath expr="//div[strong[normalize-space(text())='Weight:']][not(@name='div_brand_weight')]" position="replace"/>
+        <xpath expr="//div[@name='div_shipping_method']" position="replace"/>
+    </template>
+
+    <!--
+        The picking report renders no letterhead, so the default A4 top margin
+        (52 mm) and bottom margin (32 mm) are blank. Use a paperformat with a
+        normal print margin instead. Left/right stay at 0 here because
+        css_margins=True supplies 11 mm of side padding via the report CSS —
+        same as invoices and delivery slips.
+    -->
+    <record id="paperformat_picking_operations" model="report.paperformat">
+        <field name="name">Picking Operations</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">11</field>
+        <field name="margin_bottom">11</field>
+        <field name="margin_left">0</field>
+        <field name="margin_right">0</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+        <field name="css_margins" eval="True"/>
+    </record>
+
+    <record id="stock.action_report_picking" model="ir.actions.report">
+        <field name="paperformat_id" ref="paperformat_picking_operations"/>
+    </record>
+</odoo>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_gabion_delivery_relocate_form" model="ir.ui.view">
+        <field name="name">gabion.delivery.relocate.form</field>
+        <field name="model">gabion.delivery.relocate</field>
+        <field name="arch" type="xml">
+            <form string="Store order at a location">
+                <group>
+                    <field name="picking_id" readonly="1"/>
+                    <field name="current_location_id" readonly="1"/>
+                    <field name="location_id" options="{'no_create': True}"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="warehouse_id" invisible="1"/>
+                </group>
+                <div class="alert alert-info" role="status">
+                    Moves the whole order's stock into the chosen bay under the
+                    output. The delivery stays ready; dispatch takes the stock
+                    from where it sits.
+                </div>
+                <footer>
+                    <button name="action_move" type="object" string="Move order"
+                            class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
