@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Brand document layout (docs/brand/design-standard.md §9).
+
+        Base = the stock *striped* layout. Three changes:
+          1. company address right-aligned in the header (as in Bold);
+          2. the stock standalone document-title heading is removed;
+          3. customer address left, document number right on the same line
+             (as in Bubble).
+
+        Note: the striped article div carries a DYNAMIC class (t-attf-class), so
+        `hasclass()` cannot match it — the heading is selected by its `t-out`
+        instead, and `not(ancestor::td)` keeps it off the copy we insert below.
+    -->
+    <template id="external_layout_striped_brand"
+              inherit_id="web.external_layout_striped"
+              name="Striped — Rocersa brand">
+
+        <xpath expr="//div[@name='company_address']" position="attributes">
+            <attribute name="class" add="text-end" separator=" "/>
+        </xpath>
+
+        <xpath expr="//h2[@t-out='layout_document_title' and not(ancestor::td)]" position="replace"/>
+
+        <xpath expr="//t[@t-call='web.address_layout']" position="replace">
+            <table class="o_ignore_layout_styling table table-borderless mb-0">
+                <tbody>
+                    <tr>
+                        <td t-attf-class="p-0 {{'pt-3' if information_block else ''}}">
+                            <!-- custom_layout_address drops address_layout's
+                                 default `col-5 ms-auto` (which pushes the block
+                                 right and cramps it) so it fills the cell. -->
+                            <t t-call="web.address_layout" custom_layout_address="true"/>
+                        </td>
+                        <td t-if="not information_block" class="align-bottom p-0 ps-2">
+                            <h2 class="mb-4 text-nowrap text-end" t-out="layout_document_title"/>
+                        </td>
+                    </tr>
+                    <tr t-if="information_block">
+                        <td colspan="2" class="align-bottom p-0">
+                            <h2 class="text-nowrap text-end" t-out="layout_document_title"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </xpath>
+    </template>
+</odoo>

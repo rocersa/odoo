@@ -1,0 +1,210 @@
+/* Brand report typography — docs/brand/design-standard.md
+ *
+ * Loaded into the web.report_assets_common bundle (see views/report_assets.xml),
+ * so it affects generated PDFs only, never the backend UI.
+ *
+ * Archivo is the shared typeface for all three brands (Cor-Ten-Steel, Gabion1,
+ * Rocersa). NB: the bundled files are the variable subsets (weight 100–900,
+ * width 62.5–125%).
+ */
+
+@font-face {
+    font-family: 'Archivo';
+    font-style: normal;
+    font-weight: 100 900;
+    font-stretch: 62.5% 125%;
+    font-display: swap;
+    src: url('/brand_report_layout/static/src/fonts/archivo-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+    font-family: 'Archivo';
+    font-style: normal;
+    font-weight: 100 900;
+    font-stretch: 62.5% 125%;
+    font-display: swap;
+    src: url('/brand_report_layout/static/src/fonts/archivo-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Apply Archivo across the report: the article, and the header/footer that
+ * wkhtmltopdf renders as separate documents. `!important` beats the per-company
+ * `font-family: Lato` that res.company.scss writes. */
+body,
+.article,
+.header,
+.footer,
+[class*="o_report_layout_"] {
+    font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+}
+
+/* Near-black body and headings (standard §3, §6.1). The brand colour is then
+ * reserved for accents (totals, rules, taglines), per the standard. */
+[class*="o_report_layout_"] {
+    color: #1d1f25;
+}
+
+[class*="o_report_layout_"] h1,
+[class*="o_report_layout_"] h2,
+[class*="o_report_layout_"] h3,
+[class*="o_report_layout_"] h4,
+[class*="o_report_layout_"] h5 {
+    color: #1d1f25 !important;
+}
+
+/* Address alignment (standard §9): company address right, customer address
+ * left. address_layout's own column classes can still apply, so force both. */
+[name='company_address'] {
+    text-align: right !important;
+    /* The striped header is a flex row and the address block is a w-50 item,
+     * so it stops short of the edge. Grow it to fill, then text-align right. */
+    flex-grow: 1 !important;
+}
+
+[name='company_address'] * {
+    text-align: right !important;
+}
+
+/* Header: table layout, not flex — wkhtmltopdf's flexbox is unreliable and
+ * left the company address short of the right edge. The address cell is the
+ * last cell, so its right edge is the text block's right edge. */
+.header .d-flex {
+    display: table !important;
+    width: 100% !important;
+}
+
+.header .d-flex > div {
+    display: table-cell !important;
+    vertical-align: top !important;
+}
+
+/* Condense the gap between the header and the document body. */
+.header {
+    margin-bottom: 0 !important;
+}
+
+.article .row:first-child {
+    margin-top: 0 !important;
+}
+
+[name='address'] {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    text-align: left !important;
+}
+
+/* Descendants: alignment only. Forcing width on every descendant broke inline
+ * runs — e.g. the phone icon and number got newlined. */
+[name='address'] * {
+    text-align: left !important;
+}
+
+/* Delivery slip (stock.report_delivery_document) calls address_layout with an
+ * information_block, so the recipient address gets `col-5 offset-1` — indented
+ * and pushed right. Stack the address row and force the address left, full
+ * width, like every other report. */
+.address.row {
+    display: block !important;
+}
+
+.address.row > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    text-align: left !important;
+}
+
+/* Totals: near-black and bold, not the company colour. */
+.o_total strong,
+[class*="o_report_layout_"] .o_total strong {
+    color: #1d1f25 !important;
+}
+
+/* Information-block labels (Invoice Date, Due Date, Source, Reference):
+ * res.company.scss paints these with the secondary colour, which is too
+ * faint to read. Make them near-black like the rest of the text. */
+#informations strong,
+[class*="o_report_layout_"] #informations strong {
+    color: #1d1f25 !important;
+}
+
+/* Brand pick list (stock.report_picking, internal transfers + outgoing
+ * deliveries), scoped by the o_brand_pick class report_picking.xml adds to the
+ * page. The main table uses `table-layout: fixed`, so a column's width comes
+ * from its header cell. */
+.o_report_stockpicking_operations.o_brand_pick th[name='th_product_code'] {
+    width: 16%;
+}
+
+/* Source location ("From") is back as column 3. Full paths such as
+ * AUC/Stock/Unit 3/Rack 1/Bay 1 wrap rather than truncate. */
+.o_report_stockpicking_operations.o_brand_pick th[name='th_source_location'] {
+    width: 28%;
+}
+
+/* Weight holds "<n>.<nn> kg". */
+.o_report_stockpicking_operations.o_brand_pick th[name='th_weight'] {
+    width: 14%;
+}
+
+/* Quantity kept deliberately narrow: the UoM marker is gone and the values are
+ * short, so only "Quantity" needs the room. */
+.o_report_stockpicking_operations.o_brand_pick th[name='th_quantity'] {
+    width: 12%;
+}
+
+/* The stock header row (Order / Warehouse / Status / …) sits in a 32px top /
+ * 32px bottom margin. Tighten it for the pick list. */
+.o_report_stockpicking_operations.o_brand_pick .o_stock_report_header_row {
+    margin-top: 8px !important;
+    margin-bottom: 16px !important;
+}
+
+/* Header barcode (the picking reference, top-right). The base report shrinks
+ * a 600 x 100 px PNG into 300 x 50 px, which leaves about 1.2 px per Code 128
+ * module at the pick list's printed scale, so reportlab's antialiased bar
+ * edges blur. The template asks for a 1800 x 592 px PNG instead (~10 px per
+ * module for the usual 14-character reference) with the quiet zone off, and
+ * this rule prints it at a fixed physical size, with the 10x-module quiet zone
+ * as padding. `content-box` keeps the padding outside the 83 mm data width;
+ * `image-rendering: pixelated` asks the renderer not to smooth the bars.
+ *
+ * The pick report's stock header row does not wrap under wkhtmltopdf's old
+ * QtWebKit (the base CSS relies on flex-wrap, which the -webkit-box display
+ * ignores), so the whole page smart-shrinks to fit. On a pick with a Contact
+ * field that is about 0.73x: 83 mm prints at ~60 x 20 mm, ~0.34 mm per module
+ * for AUC/PICK/00104. The outbound page, which has no Contact field, shrinks
+ * ~0.84x and prints ~70 x 23 mm. Both are well above the 0.33 mm module width
+ * the A4 laser/inkjet needs, with a >=3.6 mm quiet zone (10+ modules) each
+ * side. */
+.o_report_stockpicking_operations.o_brand_pick [name='right_box'] img {
+    width: 83mm !important;
+    height: 27.29mm !important;
+    padding: 0 5mm !important;
+    box-sizing: content-box !important;
+    flex-shrink: 0 !important;
+    max-width: none !important;
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+/* Header text above the barcode (the picking type and the reference, e.g.
+ * "Internal Transfer" / "AUC/PICK/00105") sits flush right with the barcode's
+ * bars, so the two-line title reads as part of the barcode block rather than
+ * trailing off the left of the address column. The right padding matches the
+ * barcode image's 5 mm quiet zone, so the text edge lands on the last bar
+ * rather than on the image box's blank edge. */
+.o_report_stockpicking_operations.o_brand_pick [name='div_pick_header'] {
+    text-align: right !important;
+    padding-right: 5mm !important;
+}
+
+/* Delivery address (outgoing deliveries and pick lists with a customer):
+ * sits top-left. Only the address body is doubled in size; the
+ * "Delivery Address:" label stays normal. */
+.o_report_stockpicking_operations.o_brand_pick [name='div_pick_address'] .o_pick_address_body {
+    font-size: 2.8em;
+}
