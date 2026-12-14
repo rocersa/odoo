@@ -67,23 +67,6 @@ class StockPickingType(models.Model):
                 labels.get(picking_type.au_overview_group) or picking_type.name
             )
 
-    @api.depends("code", "au_overview_group", "au_overview_lead", "company_id")
-    def _compute_show_picking_type(self):
-        super()._compute_show_picking_type()
-        leads = self.filtered(lambda r: r.au_overview_lead and r.au_overview_group)
-        for group in set(leads.mapped("au_overview_group")):
-            group_leads = self.search([
-                ("au_overview_group", "=", group),
-                ("au_overview_lead", "=", True),
-            ])
-            # Prefer the lead in the active company; otherwise the first one.
-            chosen = (
-                group_leads.filtered(lambda r: r.company_id == self.env.company)
-                or group_leads.sorted("id")[:1]
-            )
-            for record in self.filtered(lambda r: r.au_overview_group == group):
-                record.show_picking_type = record in chosen
-
     @api.depends("code", "warehouse_id")
     def _compute_gabion_hide_overview(self):
         Warehouse = self.env["stock.warehouse"].sudo()
@@ -105,18 +88,34 @@ class StockPickingType(models.Model):
     # ------------------------------------------------------------------
     # AU aggregation
     # ------------------------------------------------------------------
+    def _au_accessible_companies(self):
+        """The AU yard companies this user may see, active or not.
+
+        The card amalgamates the AU yard across these companies, so it shows
+        combined counts even when only one of them (or the parent) is active.
+        """
+        Warehouse = self.env["stock.warehouse"].sudo()
+        au_companies = Warehouse.search([
+            ("code", "in", AU_WAREHOUSE_CODES),
+        ]).company_id
+        return au_companies & self.env.user.company_ids
+
     def _au_sibling_ids(self):
         """The operation types whose counts this record represents.
 
-        A grouped AU operation stands for every type in its group the user may
-        see (record rules keep it to their allowed companies), so counts and
-        lists are combined across the AU companies.
+        Every type in the group in an AU company the user may access, whether
+        or not that company is currently active, so the counts are combined
+        across the whole AU yard.
         """
         self.ensure_one()
         if not self.au_overview_group:
             return self.ids
-        return self.search([
+        companies = self._au_accessible_companies()
+        if not companies:
+            return []
+        return self.sudo().search([
             ("au_overview_group", "=", self.au_overview_group),
+            ("company_id", "in", companies.ids),
         ]).ids
 
     def _au_picking_domain(self):
@@ -164,21 +163,21 @@ class StockPickingType(models.Model):
             elif picking_type.code == "outgoing":
                 picking_type.au_overview_group = "au_delivery"
 
-        # One lead per AU company, so the grouped card is visible whichever of
-        # the AU companies is the one currently selected. The overview still
-        # renders a single card: _compute_show_picking_type picks the lead for
-        # the active company and hides the others.
+        # One lead per group. The action domain hides every other grouped type
+        # and the company rule lets the lead through whichever company is
+        # active, so there is exactly one card and no blank placeholders.
         for group, _label in AU_GROUPS:
             members = self.search([
                 ("au_overview_group", "=", group),
                 ("gabion_hide_overview", "=", False),
             ])
-            for company in members.mapped("company_id"):
-                company_members = members.filtered(
-                    lambda t, company=company: t.company_id == company
-                )
-                if not company_members.filtered("au_overview_lead"):
-                    company_members.sorted("id")[:1].au_overview_lead = True
+            if not members:
+                continue
+            keep = (members.filtered("au_overview_lead") or members).sorted("id")[:1]
+            members.filtered(
+                lambda t, keep=keep: t.au_overview_lead and t != keep
+            ).write({"au_overview_lead": False})
+            keep.au_overview_lead = True
 
         # Hide the manufacturing steps, both AU Internal Transfer types, and the
         # non-lead records of each AU group. Everything else (other companies)
@@ -195,11 +194,33 @@ class StockPickingType(models.Model):
         if action:
             action.domain = "[('id', 'not in', %s)]" % excluded
 
+        # The lead lives in one company, but the overview filters by company.
+        # Let AU leads through whichever company is active; counts are still
+        # limited to the AU companies the user may access.
+        rule = self.env.ref(
+            "stock.stock_picking_type_rule", raise_if_not_found=False
+        )
+        if rule:
+            rule.domain_force = (
+                "['|', ('company_id', 'in', company_ids), "
+                "'&', ('au_overview_group', '!=', False), "
+                "('au_overview_lead', '=', True)]"
+            )
+
     def _compute_picking_count(self):
         super()._compute_picking_count()
-        Picking = self.env["stock.picking"]
+        # sudo + an explicit accessible-company filter: the card counts the
+        # whole AU yard for this user, not only the active company.
+        Picking = self.env["stock.picking"].sudo()
         for record in self.filtered("au_overview_group"):
-            picking_domain = record._au_picking_domain()
+            companies = record._au_accessible_companies()
+            if not companies:
+                for field_name in COUNT_DOMAINS:
+                    record[field_name] = 0
+                continue
+            picking_domain = record._au_picking_domain() + [
+                ("company_id", "in", companies.ids),
+            ]
             for field_name, domain in COUNT_DOMAINS.items():
                 record[field_name] = Picking.search_count(
                     domain + [("state", "not in", ("done", "cancel"))] + picking_domain
@@ -207,20 +228,27 @@ class StockPickingType(models.Model):
 
     def _compute_move_count(self):
         super()._compute_move_count()
-        Move = self.env["stock.move"]
+        Move = self.env["stock.move"].sudo()
         for record in self.filtered("au_overview_group"):
+            companies = record._au_accessible_companies()
+            if not companies:
+                record.count_move_ready = 0
+                continue
             record.count_move_ready = Move.search_count([
                 ("state", "=", "assigned"),
                 ("picking_type_id", "in", record._au_sibling_ids()),
+                ("company_id", "in", companies.ids),
             ])
 
     def _get_aggregated_records_by_date(self):
-        Picking = self.env["stock.picking"]
+        Picking = self.env["stock.picking"].sudo()
         result = []
         for record in self:
+            companies = record._au_accessible_companies()
             pickings = Picking.search(
                 [("state", "in", ["assigned", "waiting", "confirmed"])]
                 + record._au_picking_domain()
+                + ([("company_id", "in", companies.ids)] if companies else [])
             )
             result.append((
                 record.id,
@@ -237,6 +265,12 @@ class StockPickingType(models.Model):
             # name (e.g. "AU Delivery", not "Corten Steel AU: ...").
             action["name"] = self.au_overview_label
             action["display_name"] = self.au_overview_label
+            companies = self._au_accessible_companies()
+            if companies:
+                # Show the same AU companies the card counts.
+                context = dict(action.get("context") or {})
+                context["allowed_company_ids"] = companies.ids
+                action["context"] = context
         return action
 
     def get_action_picking_type_moves_analysis(self):

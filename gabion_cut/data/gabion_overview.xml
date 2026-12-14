@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Assign AU overview groups/leads and set the native Overview action
-         domain (also hides the internal manufacturing steps and the Corten
-         manufacturing type). Runs on install and every upgrade. -->
+    <!-- Assign AU overview groups/leads, widen the operation type company rule
+         for the AU leads, and set the native Overview action domain. Runs on
+         install and every upgrade. The rule is restored by uninstall_hook. -->
     <function name="_gabion_setup_au_overview" model="stock.picking.type"/>
 </odoo>

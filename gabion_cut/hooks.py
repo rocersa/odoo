@@ -10,3 +10,10 @@ def post_init_hook(env):
     companies = env["res.company"].search([("name", "=like", "Gabion%")])
     if companies:
         companies.write({"gabion_cut_enabled": True})
+
+
+def uninstall_hook(env):
+    """Restore the stock operation type company rule we widened for AU leads."""
+    rule = env.ref("stock.stock_picking_type_rule", raise_if_not_found=False)
+    if rule:
+        rule.domain_force = "[('company_id', 'in', company_ids)]"
