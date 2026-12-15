@@ -37,6 +37,13 @@ class ReorderSuggestionReport(models.Model):
     ], readonly=True)
     last_sale_date = fields.Date(readonly=True)
 
+    advisor_suggested_min_qty = fields.Float(readonly=True)
+    advisor_suggested_max_qty = fields.Float(readonly=True)
+    advisor_suggested_order_qty = fields.Float(readonly=True)
+    advisor_confidence = fields.Float(readonly=True)
+    advisor_stale = fields.Boolean(readonly=True)
+    advisor_model_version = fields.Char(readonly=True)
+
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)
         self.env.cr.execute("""
@@ -58,8 +65,16 @@ class ReorderSuggestionReport(models.Model):
                     op.suggested_max_qty,
                     op.suggested_order_qty,
                     op.stockout_risk_score,
-                    op.last_sale_date
+                    op.last_sale_date,
+                    s.suggested_min_qty AS advisor_suggested_min_qty,
+                    s.suggested_max_qty AS advisor_suggested_max_qty,
+                    s.suggested_order_qty AS advisor_suggested_order_qty,
+                    s.confidence AS advisor_confidence,
+                    r.stale AS advisor_stale,
+                    r.model_version AS advisor_model_version
                 FROM stock_warehouse_orderpoint op
+                LEFT JOIN stock_reorder_suggestion s ON s.id = op.advisor_suggestion_id
+                LEFT JOIN stock_reorder_advisor_run r ON r.id = s.run_id
                 WHERE op.active = TRUE
             )
         """ % (self._table,))

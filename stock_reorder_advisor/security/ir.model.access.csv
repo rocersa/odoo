@@ -1,3 +1,9 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_reorder_suggestion_report_user,Reorder Suggestion Report User,model_reorder_suggestion_report,stock.group_stock_user,1,0,0,0
 access_reorder_suggestion_report_manager,Reorder Suggestion Report Manager,model_reorder_suggestion_report,stock.group_stock_manager,1,0,0,0
+access_reorder_demand_event_user,Reorder Demand Event User,model_stock_reorder_demand_event,stock.group_stock_user,1,0,0,0
+access_reorder_demand_event_manager,Reorder Demand Event Manager,model_stock_reorder_demand_event,stock.group_stock_manager,1,1,1,1
+access_reorder_advisor_run_user,Reorder Advisor Run User,model_stock_reorder_advisor_run,stock.group_stock_user,1,0,0,0
+access_reorder_advisor_run_manager,Reorder Advisor Run Manager,model_stock_reorder_advisor_run,stock.group_stock_manager,1,1,1,1
+access_reorder_suggestion_user,Reorder Suggestion User,model_stock_reorder_suggestion,stock.group_stock_user,1,0,0,0
+access_reorder_suggestion_manager,Reorder Suggestion Manager,model_stock_reorder_suggestion,stock.group_stock_manager,1,1,1,1

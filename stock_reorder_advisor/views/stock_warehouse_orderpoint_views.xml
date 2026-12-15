@@ -76,11 +76,33 @@
                     </group>
                 </group>
 
+                <group string="Advisor (Server Model)" invisible="not advisor_suggestion_id">
+                    <div class="alert alert-warning" role="alert" invisible="not advisor_stale">
+                        <strong>Advisor results are stale.</strong> The last refresh
+                        failed; the suggestions shown are last-good, not current.
+                    </div>
+                    <group>
+                        <field name="advisor_demand_pattern" readonly="1"/>
+                        <field name="advisor_confidence" readonly="1"/>
+                        <field name="advisor_model_version" readonly="1"/>
+                        <field name="advisor_stale" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="advisor_suggested_min_qty" readonly="1"/>
+                        <field name="advisor_suggested_max_qty" readonly="1"/>
+                        <field name="advisor_suggested_order_qty" readonly="1"/>
+                        <field name="advisor_safety_stock" readonly="1"/>
+                    </group>
+                    <field name="advisor_evidence" nolabel="1" readonly="1"/>
+                </group>
+
                 <div class="oe_button_box" name="button_box">
                     <button name="action_apply_suggested_min_max" type="object"
                             string="Apply Suggested Min/Max" class="btn-primary"/>
+                    <button name="action_request_advisor_run" type="object"
+                            string="Request Advisor Run" class="btn-secondary"/>
                     <button name="action_recompute_advisor" type="object"
-                            string="Recompute Advisor" class="btn-secondary"/>
+                            string="Recompute Locally" class="btn-secondary"/>
                 </div>
             </sheet>
         </field>

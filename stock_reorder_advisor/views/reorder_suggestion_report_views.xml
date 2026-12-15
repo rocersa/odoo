@@ -24,6 +24,12 @@
                 <field name="suggested_max_qty"/>
                 <field name="suggested_order_qty"/>
                 <field name="last_sale_date"/>
+                <field name="advisor_suggested_min_qty" optional="show"/>
+                <field name="advisor_suggested_max_qty" optional="show"/>
+                <field name="advisor_confidence" optional="show"/>
+                <field name="advisor_model_version" optional="hide"/>
+                <field name="advisor_stale" optional="show"
+                       decoration-warning="advisor_stale"/>
             </list>
         </field>
     </record>
@@ -41,6 +47,8 @@
                         domain="[('demand_pattern', 'in', ('lumpy', 'intermittent'))]"/>
                 <filter string="Excess Coverage" name="filter_excess"
                         domain="[('coverage_days', '&gt;', 365)]"/>
+                <filter string="Stale Advisor" name="filter_stale_advisor"
+                        domain="[('advisor_stale', '=', True)]"/>
                 <group>
                     <filter string="Demand Pattern" name="group_demand_pattern"
                             context="{'group_by': 'demand_pattern'}"/>

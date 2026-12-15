@@ -25,3 +25,12 @@ class ResCompany(models.Model):
         help='Products with annual demand below this threshold are treated as '
              'slow movers and advised with longer review cycles.',
     )
+    reorder_country_code = fields.Char(
+        string='Reorder Country Code',
+        help='ISO country code used to tag this company\'s demand events and '
+             'snapshot. Defaults to the company country code.',
+    )
+
+    def _get_reorder_country_code(self):
+        self.ensure_one()
+        return (self.reorder_country_code or (self.country_id.code or 'AU')).upper()
