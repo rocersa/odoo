@@ -121,10 +121,12 @@ class ProductProduct(models.Model):
         avg_interval = sum(intervals) / len(intervals) if intervals else 0.0
         std_interval = self._std_dev(intervals)
 
-        # Annualise based on observed span, not analysis window, to avoid
-        # distortions when the product has only recently been sold.
-        observed_days = max((dates[-1] - dates[0]).days, 1)
-        annualised = total_qty * 365.0 / observed_days
+        # Annualise over the configured analysis window. Using the span
+        # between the first and last event treats a single sale as a one-day
+        # window and extrapolates it to 365x, which makes every derived
+        # suggestion nonsensical for sparse demand.
+        window_days = max(analysis_days, 1)
+        annualised = total_qty * 365.0 / window_days
 
         return {
             'total_qty': total_qty,

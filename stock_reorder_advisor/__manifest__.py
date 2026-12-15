@@ -20,7 +20,7 @@
 
     'author': "Harry",
     'category': 'Inventory',
-    'version': '0.7',
+    'version': '0.8',
 
     'depends': ['stock', 'purchase_stock'],
     'application': False,
