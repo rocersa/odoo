@@ -1,7 +1,8 @@
 {
     "name": "Website Sale Category Images",
     "summary": "Add category-level images to the product image carousel",
-    "version": "19.0.1.1.3",
+    "description": "Add extra images on product.public.category that are appended to the product image carousel for every product in the category and its parents.",
+    "version": "19.0.1.1.4",
     "category": "Website",
     "author": "Rocersa",
     "license": "LGPL-3",
