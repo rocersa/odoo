@@ -22,6 +22,7 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from odoo.tests import common, tagged
+from odoo.tools import mute_logger
 
 from ..controllers import rate_limiting, utils
 from .test_helpers import create_test_user
@@ -180,7 +181,7 @@ class TestUserContext(common.HttpCase):
         # Patch the symbol _initialize actually calls (utils.build_user_context).
         with patch.object(
             utils, "build_user_context", side_effect=Exception("boom")
-        ):
+        ), mute_logger("odoo.addons.mcp_server.controllers.mcp"):
             result = self._rpc_result(
                 "initialize", {"protocolVersion": PREFERRED_PROTOCOL_VERSION}
             )
