@@ -7,7 +7,8 @@
         See README.md for the detailed report.
     """,
     'category': 'Human Resources/Payroll',
-    'version': '1.0.0',
+    'version': '1.0.1',
+    'author': 'Rocersa',
     'depends': ['hr_payroll', 'l10n_nz'],
     'data': [],
     'installable': False,

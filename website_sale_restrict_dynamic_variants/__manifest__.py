@@ -1,6 +1,7 @@
 {
     'name': 'Restrict Dynamic Variants',
-    'version': '1.0.3',
+    'version': '1.0.4',
+    'author': 'Rocersa',
     'category': 'Website/Website',
     'summary': 'Prevent on-the-fly creation of dynamic variants for selected products',
     'description': """
