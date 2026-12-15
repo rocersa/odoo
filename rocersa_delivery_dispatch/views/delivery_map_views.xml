@@ -14,6 +14,6 @@
     <record id="action_delivery_run_map" model="ir.actions.act_window">
         <field name="name">Route Map</field>
         <field name="res_model">stock.picking</field>
-        <field name="view_ids" eval="[(0, 0, {'view_mode': 'map', 'view_id': ref('view_delivery_picking_map')})]"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'map', 'view_id': ref('view_delivery_picking_map')})]"/>
     </record>
 </odoo>
