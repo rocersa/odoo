@@ -657,6 +657,20 @@ class TestDeliveryDispatch(TransactionCase):
             "company_id": self.root_company.id,
             "picking_ids": [Command.link(pick_a.id)],
         })
+        batch.company_id.partner_id.write({
+            "partner_latitude": -33.6678263,
+            "partner_longitude": 150.8606924,
+        })
         map_action = batch.action_picking_map_view()
         self.assertEqual(map_action["res_model"], "stock.picking")
         self.assertIn(("id", "in", [pick_a.id]), map_action["domain"])
+        self.assertEqual(
+            map_action["context"]["delivery_yard_lat"], -33.6678263
+        )
+        self.assertEqual(
+            map_action["context"]["delivery_yard_lng"], 150.8606924
+        )
+        map_view = self.env.ref(
+            "rocersa_delivery_dispatch.view_delivery_picking_map"
+        )
+        self.assertIn("rocersa_delivery_route_map", map_view.arch)

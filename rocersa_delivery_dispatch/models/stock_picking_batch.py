@@ -269,6 +269,24 @@ class StockPickingBatch(models.Model):
         self = self._prepare_delivery_run_companies()
         return self.picking_ids.action_assign()
 
+    def action_picking_map_view(self):
+        self.ensure_one()
+        action = self.env["ir.actions.act_window"]._for_xml_id(
+            "rocersa_delivery_dispatch.action_delivery_run_map"
+        )
+        action["domain"] = [("id", "in", self.picking_ids.ids)]
+        context = dict(self.env.context)
+        partner = self.company_id.partner_id
+        if partner and partner.partner_latitude and partner.partner_longitude:
+            context.update({
+                "delivery_yard_lat": partner.partner_latitude,
+                "delivery_yard_lng": partner.partner_longitude,
+                "delivery_yard_name": partner.name,
+                "delivery_yard_address": partner.contact_address_complete,
+            })
+        action["context"] = context
+        return action
+
     def action_done(self):
         def has_no_quantity(picking):
             return all(
