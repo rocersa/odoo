@@ -3,6 +3,10 @@ import { MapRenderer } from "@web_map/map_view/map_renderer";
 
 export class DeliveryMapRenderer extends MapRenderer {
     static template = "web_map.MapRenderer";
+    static subTemplates = {
+        ...MapRenderer.subTemplates,
+        PinListContainer: "rocersa_delivery.MapRenderer.PinListContainer",
+    };
 
     get yard() {
         return this.props.model.data.yard || null;
