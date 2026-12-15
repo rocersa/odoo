@@ -111,6 +111,7 @@ class ProductProduct(models.Model):
             if delta > 0:
                 intervals.append(float(delta))
 
+        window_days = max(analysis_days, 1)
         total_qty = sum(quantities)
         order_count = len(quantities)
         avg_size = total_qty / order_count
@@ -118,14 +119,16 @@ class ProductProduct(models.Model):
         max_size = max(quantities)
         last_sale_date = fields.Date.to_date(max(dates))
 
-        avg_interval = sum(intervals) / len(intervals) if intervals else 0.0
+        # Average demand interval over the analysis window, not just the gaps
+        # between observed events: one event, or a cluster in a short span,
+        # must not look like a short repeat cycle.
+        avg_interval = window_days / order_count
         std_interval = self._std_dev(intervals)
 
         # Annualise over the configured analysis window. Using the span
         # between the first and last event treats a single sale as a one-day
         # window and extrapolates it to 365x, which makes every derived
         # suggestion nonsensical for sparse demand.
-        window_days = max(analysis_days, 1)
         annualised = total_qty * 365.0 / window_days
 
         return {

@@ -126,17 +126,27 @@ class StockWarehouseOrderpoint(models.Model):
             lead_days = orderpoint.lead_days or 0.0
             daily_rate = (stats['annualised_demand'] / 365.0)
             orderpoint.lead_time_demand = daily_rate * lead_days
+            orderpoint.lead_time_demand_std = orderpoint._get_lead_time_demand_std(
+                stats, lead_days, orderpoint.analysis_days)
 
-            # Combine size and interval uncertainty for lead-time std dev.
-            # This is a heuristic: if intervals are long, demand is effectively
-            # a compound Poisson-like process during lead time.
-            if stats['order_count'] < 2 or stats['avg_order_interval_days'] <= 0:
-                orderpoint.lead_time_demand_std = stats['std_order_size']
-            else:
-                expected_orders_in_lead_time = lead_days / stats['avg_order_interval_days']
-                variance_size = (stats['std_order_size'] ** 2) * expected_orders_in_lead_time
-                variance_interval = (stats['avg_order_size'] ** 2) * expected_orders_in_lead_time
-                orderpoint.lead_time_demand_std = math.sqrt(variance_size + variance_interval)
+    @api.model
+    def _get_lead_time_demand_std(self, stats, lead_days, analysis_days):
+        """Lead-time demand uncertainty from the same window as the demand rate.
+
+        Demand events are modelled as a compound Poisson process: expected
+        orders in lead time come from the event count over the analysis window,
+        with event size variance from the sample. A single event has no
+        dispersion evidence, so its safety-stock input stays zero.
+        """
+        if stats['order_count'] < 2 or lead_days <= 0:
+            return 0.0
+        expected_orders_in_lead_time = (
+            stats['order_count'] * lead_days / max(analysis_days, 1)
+        )
+        variance = expected_orders_in_lead_time * (
+            stats['std_order_size'] ** 2 + stats['avg_order_size'] ** 2
+        )
+        return math.sqrt(variance)
 
     @api.depends('lead_time_demand', 'lead_time_demand_std', 'service_level_pct',
                  'avg_order_size', 'annual_demand_units', 'demand_pattern',

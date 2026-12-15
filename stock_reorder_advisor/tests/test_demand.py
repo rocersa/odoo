@@ -29,6 +29,7 @@ class TestDemandStatistics(TransactionCase):
         self.assertEqual(stats['order_count'], 1)
         self.assertAlmostEqual(stats['avg_order_size'], 45.0)
         self.assertAlmostEqual(stats['annualised_demand'], 45.0)
+        self.assertAlmostEqual(stats['avg_order_interval_days'], 365.0)
 
     def test_annualisation_uses_configured_window(self):
         now = fields.Datetime.now()
@@ -38,11 +39,38 @@ class TestDemandStatistics(TransactionCase):
         ]
         stats = self._stats(events, analysis_days=365)
         self.assertAlmostEqual(stats['annualised_demand'], 30.0)
+        self.assertAlmostEqual(stats['avg_order_interval_days'], 182.5)
         stats = self._stats(events, analysis_days=73)
         self.assertAlmostEqual(stats['annualised_demand'], 30.0 * 365.0 / 73.0)
+        self.assertAlmostEqual(stats['avg_order_interval_days'], 36.5)
 
     def test_no_events_returns_zero_demand(self):
         stats = self._stats([])
         self.assertEqual(stats['order_count'], 0)
         self.assertEqual(stats['annualised_demand'], 0.0)
         self.assertFalse(stats['last_sale_date'])
+
+    def test_lead_time_std_uses_window_rate(self):
+        Orderpoint = self.env['stock.warehouse.orderpoint']
+        stats = {
+            'order_count': 2,
+            'avg_order_size': 10.0,
+            'std_order_size': 5.0,
+        }
+        expected = ((2 * 90.0 / 365.0) * (5.0 ** 2 + 10.0 ** 2)) ** 0.5
+        self.assertAlmostEqual(Orderpoint._get_lead_time_demand_std(stats, 90.0, 365), expected)
+
+    def test_lead_time_std_needs_two_events(self):
+        Orderpoint = self.env['stock.warehouse.orderpoint']
+        one_event = {
+            'order_count': 1,
+            'avg_order_size': 45.0,
+            'std_order_size': 0.0,
+        }
+        two_events = {
+            'order_count': 2,
+            'avg_order_size': 10.0,
+            'std_order_size': 5.0,
+        }
+        self.assertEqual(Orderpoint._get_lead_time_demand_std(one_event, 90.0, 365), 0.0)
+        self.assertEqual(Orderpoint._get_lead_time_demand_std(two_events, 0.0, 365), 0.0)
