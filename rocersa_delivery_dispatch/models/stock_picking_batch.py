@@ -24,6 +24,7 @@ class StockPickingBatch(models.Model):
     has_dispatch_management = fields.Boolean(
         string="Dispatch Management",
         compute="_compute_has_dispatch_management",
+        related=False,
     )
 
     @api.depends(

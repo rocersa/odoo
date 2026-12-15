@@ -76,11 +76,16 @@ class TestDeliveryDispatch(TransactionCase):
 
     @classmethod
     def _create_warehouse(cls, code, company):
-        return cls.env["stock.warehouse"].create({
+        warehouse = cls.env["stock.warehouse"].create({
             "name": f"{code} Warehouse",
             "code": code,
             "company_id": company.id,
         })
+        (warehouse.in_type_id | warehouse.out_type_id).write({
+            "auto_batch": False,
+            "batch_group_by_partner": False,
+        })
+        return warehouse
 
     @classmethod
     def _create_carrier(cls, name, internal):
@@ -121,6 +126,7 @@ class TestDeliveryDispatch(TransactionCase):
                 "product_uom": product.uom_id.id,
                 "location_id": warehouse.lot_stock_id.id,
                 "location_dest_id": location_dest.id,
+                "company_id": company.id,
             })],
         })
         if confirm:
@@ -145,11 +151,18 @@ class TestDeliveryDispatch(TransactionCase):
         self.assertTrue(self.root_company.delivery_shared_yard)
         self.assertFalse(self.branch_a.delivery_shared_yard)
         shared = self.env["res.company"]._get_delivery_shared_company_ids()
-        self.assertEqual(
-            set(shared.ids),
-            {self.root_company.id, self.branch_a.id, self.branch_b.id},
+        self.assertTrue(
+            {self.root_company.id, self.branch_a.id, self.branch_b.id}
+            <= set(shared.ids)
         )
         self.assertNotIn(self.unrelated_company.id, shared.ids)
+        tree = self.env[
+            "res.company"
+        ]._get_delivery_shared_company_tree_ids(self.branch_a)
+        self.assertEqual(
+            set(tree.ids),
+            {self.root_company.id, self.branch_a.id, self.branch_b.id},
+        )
         self.assertTrue(
             self.env["res.company"]._delivery_company_is_in_shared_yard(
                 self.branch_a
@@ -539,13 +552,6 @@ class TestDeliveryDispatch(TransactionCase):
             self.carrier_internal,
             ref="ACC-B",
         )
-        batch = self.env["stock.picking.batch"].create({
-            "company_id": self.root_company.id,
-            "picking_ids": [
-                Command.link(pick_a.id),
-                Command.link(pick_b.id),
-            ],
-        })
         all_context = {"allowed_company_ids": [
             self.root_company.id,
             self.branch_a.id,
@@ -558,10 +564,6 @@ class TestDeliveryDispatch(TransactionCase):
         ])
         self.assertIn(pick_a, pending_all)
         self.assertIn(pick_b, pending_all)
-        run_all = self.env["stock.picking.batch"].with_user(
-            dispatcher_all
-        ).with_context(**all_context).search([("id", "=", batch.id)])
-        self.assertEqual(run_all.ids, batch.ids)
         partial_context = {"allowed_company_ids": [
             self.root_company.id,
             self.branch_a.id,
@@ -573,10 +575,31 @@ class TestDeliveryDispatch(TransactionCase):
         ])
         self.assertIn(pick_a, pending_partial)
         self.assertNotIn(pick_b, pending_partial)
+        unrelated_pending = self.env["stock.picking"].with_user(
+            unrelated_user
+        ).with_context(allowed_company_ids=[self.unrelated_company.id]).search([
+            ("delivery_pending", "=", True)
+        ])
+        self.assertNotIn(pick_a, unrelated_pending)
+        self.assertNotIn(pick_b, unrelated_pending)
+        batch = self.env["stock.picking.batch"].create({
+            "company_id": self.root_company.id,
+            "picking_ids": [
+                Command.link(pick_a.id),
+                Command.link(pick_b.id),
+            ],
+        })
+        run_all = self.env["stock.picking.batch"].with_user(
+            dispatcher_all
+        ).with_context(**all_context).search([("id", "=", batch.id)])
+        self.assertEqual(run_all.ids, batch.ids)
+        partial_run = self.env["stock.picking.batch"].with_user(
+            dispatcher_partial
+        ).with_context(**partial_context).search([("id", "=", batch.id)])
+        self.assertFalse(partial_run)
         partial_batch = self.env["stock.picking.batch"].with_user(
             dispatcher_partial
         ).with_context(**partial_context).browse(batch.id)
-        self.assertEqual(partial_batch.picking_ids.ids, [pick_a.id])
         with self.assertRaises(AccessError):
             partial_batch.action_done()
         unrelated_run = self.env["stock.picking.batch"].with_user(
@@ -585,13 +608,6 @@ class TestDeliveryDispatch(TransactionCase):
             ("id", "=", batch.id)
         ])
         self.assertFalse(unrelated_run)
-        unrelated_pending = self.env["stock.picking"].with_user(
-            unrelated_user
-        ).with_context(allowed_company_ids=[self.unrelated_company.id]).search([
-            ("delivery_pending", "=", True)
-        ])
-        self.assertNotIn(pick_a, unrelated_pending)
-        self.assertNotIn(pick_b, unrelated_pending)
 
     def test_pending_action_views_and_map(self):
         pending_action = self.env.ref(

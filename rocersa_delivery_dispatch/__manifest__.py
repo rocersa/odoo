@@ -1,6 +1,6 @@
 {
     "name": "Rocersa Delivery Dispatch",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "summary": "Internal delivery runs on Stock Transport",
     "category": "Rocersa/Inventory",
     "license": "AGPL-3",
