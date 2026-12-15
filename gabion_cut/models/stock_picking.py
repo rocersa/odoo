@@ -93,11 +93,76 @@ class StockPicking(models.Model):
         help="The one-page yard operation sheet: fetch, cuts, offcuts to store, dispatch.",
     )
 
-    @api.depends("move_ids", "sale_id", "origin", "carrier_id")
+    @api.depends(
+        "move_ids",
+        "move_ids.move_line_ids.location_id",
+        "move_ids.move_line_ids.quantity",
+        "sale_id",
+        "origin",
+        "carrier_id",
+    )
     def _compute_gabion_operation_sheet(self):
         Production = self.env["mrp.production"].sudo()
         for picking in self:
             picking.gabion_operation_sheet = picking._gabion_build_operation_sheet(Production)
+
+    def _gabion_move_source_lines(self, move):
+        """Reserved move lines that actually hold the stock for ``move``.
+
+        On a multi-step warehouse an MO raw move is reserved on the upstream
+        Pick Components move (``move_orig_ids``), not on the raw move itself,
+        so follow the origin chain until reserved lines are found.
+        """
+        seen = set()
+        pending = [move]
+        lines = self.env["stock.move.line"]
+        while pending:
+            current = pending.pop(0)
+            if current.id in seen:
+                continue
+            seen.add(current.id)
+            current_lines = current.move_line_ids.filtered(
+                lambda line: line.quantity_product_uom > 0
+            )
+            if current_lines:
+                lines |= current_lines
+            else:
+                pending.extend(current.move_orig_ids)
+        return lines
+
+    def _gabion_move_source_location(self, move):
+        """The upstream internal location a move ultimately draws from."""
+        seen = set()
+        current = move
+        location = move.location_id
+        while current and current.id not in seen:
+            seen.add(current.id)
+            if current.location_id:
+                location = current.location_id
+            if not current.move_orig_ids:
+                break
+            current = current.move_orig_ids[:1]
+        return location
+
+    def _gabion_move_source_locations(self, move):
+        """Return ``[(location, quantity)]`` for where a move's stock sits."""
+        sources = {}
+        for line in self._gabion_move_source_lines(move):
+            location = line.location_id
+            if not location:
+                continue
+            sources[location] = (
+                sources.get(location, 0.0) + line.quantity_product_uom
+            )
+        quantity = move.product_uom_qty
+        remainder = quantity - sum(sources.values())
+        if remainder > 1e-6 or not sources:
+            location = self._gabion_move_source_location(move)
+            if not location:
+                return []
+            add = remainder if sources else quantity
+            sources[location] = sources.get(location, 0.0) + add
+        return list(sources.items())
 
     def _gabion_build_operation_sheet(self, Production):
         self.ensure_one()
@@ -114,21 +179,46 @@ class StockPicking(models.Model):
         ]
         source_ids = set()
         fetch = {}
+
+        def add_fetch(product, location, quantity):
+            key = (product.id, location.id if location else 0)
+            entry = fetch.setdefault(key, {
+                "product": product,
+                "location": location,
+                "quantity": 0.0,
+            })
+            entry["quantity"] += quantity
+
         for mo in mos:
             for move in mo.move_raw_ids:
                 source_ids.add(move.product_id.id)
-                fetch[move.product_id] = fetch.get(move.product_id, 0.0) + move.product_uom_qty
+                for location, quantity in self._gabion_move_source_locations(move):
+                    add_fetch(move.product_id, location, quantity)
         # Order lines covered from stock (helicals, exact panels) - not produced by a cut.
         for move in self.move_ids:
             if move.product_id.id in produced_ids:
                 continue
-            fetch[move.product_id] = fetch.get(move.product_id, 0.0) + move.product_uom_qty
+            for location, quantity in self._gabion_move_source_locations(move):
+                add_fetch(move.product_id, location, quantity)
         if not fetch:
             out.append("  (nothing)")
-        for product in sorted(fetch, key=lambda p: p.display_name or ""):
+        entries = sorted(
+            fetch.values(),
+            key=lambda entry: (
+                entry["product"].display_name or "",
+                entry["location"].complete_name if entry["location"] else "",
+            ),
+        )
+        for entry in entries:
+            product = entry["product"]
+            location = entry["location"]
+            where = " [%s]" % location.name if location else ""
             tag = "   (cut source)" if product.id in source_ids else ""
-            out.append("  %-5g x %s%s" % (
-                fetch[product], product.default_code or product.display_name, tag
+            out.append("  %-5g x %s%s%s" % (
+                entry["quantity"],
+                product.default_code or product.display_name,
+                where,
+                tag,
             ))
 
         out += ["", "CUTS"]
