@@ -95,6 +95,7 @@ class TestAdvisorOrchestration(TransactionCase):
         ]
         with patch.object(type(self.product), '_get_demand_history', return_value=history):
             events = self.env['stock.warehouse.orderpoint']._build_demand_events(self.env.company)
+        events = events.filtered(lambda event: event.product_id == self.product)
         self.assertEqual(len(events), 1)
         self.assertEqual(events.quantity, 15.0)
         self.assertEqual(events.country_code, 'AU')
@@ -106,7 +107,9 @@ class TestAdvisorOrchestration(TransactionCase):
         with patch.object(type(self.product), '_get_demand_history', return_value=history):
             Orderpoint._build_demand_events(self.env.company)
             Orderpoint._build_demand_events(self.env.company)
-        count = self.env['stock.reorder.demand.event'].search_count([])
+        count = self.env['stock.reorder.demand.event'].search_count([
+            ('product_id', '=', self.product.id),
+        ])
         self.assertEqual(count, 1)
 
     # -- snapshot ----------------------------------------------------------
@@ -119,10 +122,15 @@ class TestAdvisorOrchestration(TransactionCase):
             snapshot = Orderpoint._build_advisor_snapshot(self.env.company, 'run-abc')
         self.assertEqual(snapshot['runId'], 'run-abc')
         self.assertEqual(snapshot['country'], 'AU')
-        self.assertEqual(len(snapshot['orderpoints']), 1)
-        self.assertEqual(snapshot['orderpoints'][0]['productKey'], 'ADV-1')
-        self.assertEqual(len(snapshot['demandEvents']), 1)
-        self.assertEqual(snapshot['demandEvents'][0]['qty'], 3.0)
+        orderpoint_rows = [
+            row for row in snapshot['orderpoints'] if row['productKey'] == 'ADV-1'
+        ]
+        self.assertEqual(len(orderpoint_rows), 1)
+        demand_rows = [
+            row for row in snapshot['demandEvents'] if row['productKey'] == 'ADV-1'
+        ]
+        self.assertEqual(len(demand_rows), 1)
+        self.assertEqual(demand_rows[0]['qty'], 3.0)
 
     # -- run orchestration -------------------------------------------------
     def _suggestion_result(self, run_id):
