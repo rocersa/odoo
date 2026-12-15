@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
@@ -7,6 +9,9 @@ from odoo.exceptions import UserError
 # registered payment that has not cleared the bank yet; it is still full
 # payment, not a partial one.
 SETTLED_PAYMENT_STATES = ("paid", "in_payment")
+
+# Handling window from releasing a delivery to its deadline.
+PICK_DEADLINE_HOURS = 24
 
 
 class SaleOrder(models.Model):
@@ -100,6 +105,26 @@ class SaleOrder(models.Model):
             if was_locked:
                 self.sudo().with_context(tracking_disable=True).write({"locked": True})
 
+    def _sale_pick_set_release_deadline(self, pickings, released_at):
+        """Start the delivery deadline when the order is released.
+
+        ``sale_stock`` computes the move deadline from the order date and
+        customer lead, which is stale when the delivery is created later at
+        payment. Set the outgoing moves' deadline to the release time plus the
+        handling window instead. A commitment date on the order wins; the
+        picking deadline recomputes from its moves.
+        """
+        self.ensure_one()
+        if self.commitment_date:
+            return
+        deadline = released_at + timedelta(hours=PICK_DEADLINE_HOURS)
+        moves = pickings.move_ids.filtered(
+            lambda move: move.state not in ("done", "cancel")
+            and move.location_dest_id.usage == "customer"
+        )
+        if moves:
+            moves.write({"date_deadline": deadline})
+
     def _sale_pick_create_delivery(self, manual=False):
         """Create the delivery at most once for a released order.
 
@@ -116,19 +141,22 @@ class SaleOrder(models.Model):
         if not manual and not self._sale_pick_is_released():
             return self.env["stock.picking"]
 
+        released_at = fields.Datetime.now()
         if manual:
             if not self.pick_released or not self.pick_release_user_id:
                 self.write({
                     "pick_released": True,
                     "pick_release_user_id": self.env.user.id,
-                    "pick_release_date": fields.Datetime.now(),
+                    "pick_release_date": released_at,
                 })
                 self.message_post(body=_(
                     "Delivery released by hand by %(user)s.",
                     user=self.env.user.name,
                 ))
 
-        return self._sale_pick_launch_stock_rule()
+        created = self._sale_pick_launch_stock_rule()
+        self._sale_pick_set_release_deadline(created, released_at)
+        return created
 
     def _sale_pick_create_if_paid(self):
         """Create the delivery for paid orders that do not have one yet."""
