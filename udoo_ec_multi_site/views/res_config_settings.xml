@@ -1,0 +1,18 @@
+<odoo>
+    <record id="res_config_settings_view_form_sitemap_hide_shop" model="ir.ui.view">
+        <field name="name">udoo.ec.multi.site.res.config.settings.hide.shop.sitemap</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="website_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='ecommerce_access_setting']" position="after">
+                <setting
+                    id="udoo_sitemap_hide_shop_setting"
+                    string="Hide /shop from sitemap"
+                    help="Drop the whole /shop subtree from sitemap.xml. Set this while the Odoo storefront is blocked at the edge."
+                >
+                    <field name="sitemap_hide_shop"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
