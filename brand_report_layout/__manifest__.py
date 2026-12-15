@@ -25,7 +25,7 @@
 
     'author': "Harry",
     'category': 'Rocersa/Brand',
-    'version': '0.28',
+    'version': '0.29',
 
     'depends': ['web', 'account', 'stock', 'stock_delivery'],
     'installable': True,
