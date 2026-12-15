@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_manual_delivery_product" model="product.product">
+            <field name="name">Demo Manual Freight</field>
+            <field name="default_code">DEMO_MANUAL_FREIGHT</field>
+            <field name="type">service</field>
+            <field name="list_price">0.0</field>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+        </record>
+        <record id="demo_manual_carrier" model="delivery.carrier">
+            <field name="name">Demo Manual Freight</field>
+            <field name="delivery_type">fixed</field>
+            <field name="fixed_price">0.0</field>
+            <field name="is_manual_price" eval="True"/>
+            <field name="product_id" ref="demo_manual_delivery_product"/>
+        </record>
+    </data>
+</odoo>

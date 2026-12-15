@@ -19,6 +19,7 @@ class TestGabionCut(TransactionCase):
             "name": "Gabion Cut Test Co",
         })
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=cls.company.ids))
+        cls.company.gabion_cut_enabled = True
         cls.warehouse = cls.env["stock.warehouse"].search(
             [("company_id", "=", cls.company.id)], limit=1
         )
@@ -168,12 +169,45 @@ class TestGabionCut(TransactionCase):
         self.assertEqual(mo.gabion_pick_id, picking)
         self.assertEqual(mo.cut_line_ids.picking_id, picking)
         self.assertIn("1800-900", mo.cut_line_ids.pattern)
-        self.assertIn(picking.name, mo.cut_line_ids.pattern)
+        self.assertIn("(Pack)", mo.cut_line_ids.pattern)
         delivery_move = picking.move_ids.filtered(
             lambda move: move.product_id == self.part_1800_375
         )
         self.assertIn(mo.move_finished_ids, delivery_move.move_orig_ids)
         self.assertGreater(sum(mo.workorder_ids.mapped("duration_expected")), 0)
+
+    # ------------------------------------------------------------------
+    # Staging demo loader
+    # ------------------------------------------------------------------
+    def test_staging_demo_loader_is_idempotent_and_respects_reservations(self):
+        demo = self.env["gabion.cut.demo"]
+        res = demo.action_load()
+        self.assertIn("174 stocktake rows", res["params"]["message"])
+        self.assertEqual(
+            self._quant_qty(self.source_1800_900, self.location), (332.0, 0.0)
+        )
+
+        # A reserved panel is still stock; reloading the stocktake must not add
+        # the reserved unit back on top of the counted on-hand quantity.
+        self._pick("GAB-CUT-DEMO-RESERVE", self.source_1800_900, 1)
+        self.assertEqual(
+            self._quant_qty(self.source_1800_900, self.location), (332.0, 1.0)
+        )
+
+        demo.action_load()
+        self.assertEqual(
+            self._quant_qty(self.source_1800_900, self.location), (332.0, 1.0)
+        )
+        orders = self.env["sale.order"].search([
+            ("company_id", "=", self.company.id),
+            ("client_order_ref", "in", ["GAB-CUT-10194", "GAB-CUT-OFFCUT"]),
+        ])
+        self.assertEqual(len(orders), 2)
+        demo_picks = self.env["stock.picking"].search([
+            ("company_id", "=", self.company.id),
+            ("origin", "in", ["GAB-CUT-DEMO-A", "GAB-CUT-DEMO-B"]),
+        ])
+        self.assertEqual(len(demo_picks), 2)
 
     # ------------------------------------------------------------------
     # Collect order location

@@ -1,6 +1,6 @@
 {
     'name': 'Restrict Dynamic Variants',
-    'version': '1.0.2',
+    'version': '1.0.3',
     'category': 'Website/Website',
     'summary': 'Prevent on-the-fly creation of dynamic variants for selected products',
     'description': """
@@ -30,4 +30,5 @@
     'installable': True,
     'auto_install': False,
     'license': 'LGPL-3',
+    'demo': ['demo/demo.xml'],
 }

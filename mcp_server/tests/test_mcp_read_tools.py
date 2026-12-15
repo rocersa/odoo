@@ -28,7 +28,7 @@ from unittest.mock import patch
 from odoo.exceptions import AccessError, MissingError
 from odoo.tests import common, tagged
 
-from ..controllers import rate_limiting, utils
+from ..controllers import mcp, rate_limiting, utils
 from ..models.mcp_tools_read import DEFAULT_LIMIT, MAX_LIMIT
 from ..tools.smart_fields import DEFAULT_MAX_SMART_FIELDS
 from .test_helpers import create_test_user, users_groups_field
@@ -57,8 +57,9 @@ class TestMcpReadTools(common.HttpCase):
     def setUp(self):
         super().setUp()
         utils.clear_mcp_caches()
-        # Reset the shared in-memory rate-limit cache for test independence.
+        # Reset the shared in-memory rate-limit caches for test independence.
         rate_limiting._api_limiter.clear()
+        mcp._audit_write_limiter.clear()
 
         unique_id = str(int(time.time() * 1000))[-6:]
 
@@ -360,6 +361,9 @@ class TestMcpReadTools(common.HttpCase):
     def test_read_field_pages_full_value(self):
         """read_field returns raw slices with explicit paging metadata."""
         long_text = "0123456789" * 500  # 5000 chars
+        # ``res.partner.comment`` is Html; the field sanitizer wraps plain text
+        # in a <p>, so measure the stored value the read actually returns.
+        stored_text = "<p>%s</p>" % long_text
         partner = self.env["res.partner"].create(
             {"name": "Long Comment", "comment": long_text}
         )
@@ -373,14 +377,14 @@ class TestMcpReadTools(common.HttpCase):
                 "length": 2000,
             },
         )
-        self.assertNotIn("isError", first, msg=first)
+        self.assertFalse(first["isError"], msg=first)
         structured = first["structuredContent"]
-        self.assertEqual(structured["total"], 5000)
+        self.assertEqual(structured["total"], len(stored_text))
         self.assertEqual(structured["offset"], 0)
         self.assertEqual(structured["returned"], 2000)
         self.assertTrue(structured["has_more"])
-        self.assertEqual(structured["value"], long_text[:2000])
-        self.assertIn(long_text[:2000], first["content"][0]["text"])
+        self.assertEqual(structured["value"], stored_text[:2000])
+        self.assertIn(stored_text[:2000], first["content"][0]["text"])
 
         second = self._call_tool(
             "read_field",
@@ -393,9 +397,9 @@ class TestMcpReadTools(common.HttpCase):
             },
         )
         structured = second["structuredContent"]
-        self.assertEqual(structured["returned"], 3000)
+        self.assertEqual(structured["returned"], len(stored_text) - 2000)
         self.assertFalse(structured["has_more"])
-        self.assertEqual(structured["value"], long_text[2000:])
+        self.assertEqual(structured["value"], stored_text[2000:])
 
     def test_read_field_rejects_non_text_field(self):
         """read_field refuses non char/text/html fields with a clean error."""

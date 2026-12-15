@@ -25,7 +25,7 @@
 
     'author': "Harry",
     'category': 'Rocersa/Brand',
-    'version': '0.27',
+    'version': '0.28',
 
     'depends': ['web', 'account', 'stock', 'stock_delivery'],
     'installable': True,
@@ -39,4 +39,5 @@
         'views/report_assets.xml',
     ],
     'post_init_hook': 'post_init_hook',
+    'demo': ['demo/demo.xml'],
 }

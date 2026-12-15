@@ -16,7 +16,7 @@
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Sales',
-    'version': '0.1',
+    'version': '0.2',
 
     # any module necessary for this one to work correctly
     'depends': ['crm'],
@@ -25,5 +25,6 @@
     'data': [
         'views/crm_lead_view.xml',
     ],
-    'license': 'AGPL-3'
+    'license': 'AGPL-3',
+    'demo': ['demo/demo.xml'],
 }

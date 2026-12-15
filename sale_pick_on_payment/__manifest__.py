@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Sale Pick On Payment",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "summary": "Create the delivery when the invoice is paid, not at confirmation",
     "description": """
 Sale pick on payment

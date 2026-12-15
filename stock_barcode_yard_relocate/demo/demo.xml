@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_yard_bay_a" model="stock.location">
+            <field name="name">BAY-A</field>
+            <field name="usage">internal</field>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="barcode">YARD-BAY-A</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_yard_bay_b" model="stock.location">
+            <field name="name">BAY-B</field>
+            <field name="usage">internal</field>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="barcode">YARD-BAY-B</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_yard_product" model="product.product">
+            <field name="name">Demo Yard Panel</field>
+            <field name="default_code">DEMO-YARD-PANEL</field>
+            <field name="barcode">YARDPANEL001</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">60.0</field>
+        </record>
+        <record id="demo_yard_quant" model="stock.quant">
+            <field name="product_id" ref="demo_yard_product"/>
+            <field name="location_id" ref="demo_yard_bay_a"/>
+            <field name="inventory_quantity">12.0</field>
+        </record>
+        <function model="stock.quant" name="action_apply_inventory" eval="[ref('demo_yard_quant')]"/>
+    </data>
+</odoo>

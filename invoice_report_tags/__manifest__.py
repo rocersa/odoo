@@ -31,7 +31,7 @@
 
     'author': "Harry",
     'category': 'Accounting/Reporting',
-    'version': '0.10',
+    'version': '0.11',
 
     'depends': ['account', 'sale', 'crm'],
     'installable': True,
@@ -42,4 +42,5 @@
         'views/account_invoice_report_views.xml',
         'views/rocersa_invoice_report_views.xml',
     ],
+    'demo': ['demo/demo.xml'],
 }

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_exp_base_view" model="ir.ui.view">
+            <field name="name">Demo experiment — control</field>
+            <field name="type">qweb</field>
+            <field name="key">website.demo_experiment_control</field>
+            <field name="arch" type="xml">
+                <t t-name="website.demo_experiment_control">
+                    <t t-call="website.layout">
+                        <div id="wrap" class="oe_structure">
+                            <section class="py-5">
+                                <div class="container">
+                                    <h1>Demo experiment — control</h1>
+                                    <p>You are viewing the control page.</p>
+                                </div>
+                            </section>
+                        </div>
+                    </t>
+                </t>
+            </field>
+        </record>
+        <record id="demo_exp_base_page" model="website.page">
+            <field name="url">/demo-experiment</field>
+            <field name="is_published" eval="True"/>
+            <field name="view_id" ref="demo_exp_base_view"/>
+        </record>
+        <record id="demo_exp_variant_view" model="ir.ui.view">
+            <field name="name">Demo experiment — variant</field>
+            <field name="type">qweb</field>
+            <field name="key">website.demo_experiment_variant</field>
+            <field name="arch" type="xml">
+                <t t-name="website.demo_experiment_variant">
+                    <t t-call="website.layout">
+                        <div id="wrap" class="oe_structure">
+                            <section class="py-5">
+                                <div class="container">
+                                    <h1>Demo experiment — test variant</h1>
+                                    <p>You are viewing the test variant.</p>
+                                </div>
+                            </section>
+                        </div>
+                    </t>
+                </t>
+            </field>
+        </record>
+        <record id="demo_exp_variant_page" model="website.page">
+            <field name="url">/demo-experiment-test</field>
+            <field name="is_published" eval="False"/>
+            <field name="view_id" ref="demo_exp_variant_view"/>
+        </record>
+        <record id="demo_experiment" model="website.experiment">
+            <field name="name">Demo homepage experiment</field>
+            <field name="flag_key">demo-experiment</field>
+            <field name="base_page_id" ref="demo_exp_base_page"/>
+            <field name="variant_ids" eval="[(0, 0, {'key': 'test', 'page_id': ref('demo_exp_variant_page')})]"/>
+        </record>
+    </data>
+</odoo>

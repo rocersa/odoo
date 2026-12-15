@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_attr_long" model="product.attribute">
+            <field name="name">Demo Long Edge</field>
+            <field name="create_variant">no_variant</field>
+        </record>
+        <record id="demo_val_long_1500" model="product.attribute.value">
+            <field name="name">1500 mm</field>
+            <field name="attribute_id" ref="demo_attr_long"/>
+        </record>
+        <record id="demo_attr_short" model="product.attribute">
+            <field name="name">Demo Short Edge</field>
+            <field name="create_variant">no_variant</field>
+        </record>
+        <record id="demo_val_short_600" model="product.attribute.value">
+            <field name="name">600 mm</field>
+            <field name="attribute_id" ref="demo_attr_short"/>
+        </record>
+        <record id="demo_area_template" model="product.template">
+            <field name="name">Demo Area Panel 1500 x 600</field>
+            <field name="default_code">DEMO-AREA-1500-600</field>
+            <field name="type">consu</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">120.0</field>
+            <field name="standard_price">70.0</field>
+            <field name="attribute_line_ids" eval="[
+                (0, 0, {'attribute_id': ref('demo_attr_long'), 'value_ids': [(6, 0, [ref('demo_val_long_1500')])]}),
+                (0, 0, {'attribute_id': ref('demo_attr_short'), 'value_ids': [(6, 0, [ref('demo_val_short_600')])]}),
+            ]"/>
+        </record>
+        <record id="demo_area_pricelist" model="product.pricelist">
+            <field name="name">Demo Area Pricelist</field>
+            <field name="currency_id" ref="base.USD"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_area_pricelist_item" model="product.pricelist.item">
+            <field name="pricelist_id" ref="demo_area_pricelist"/>
+            <field name="applied_on">1_product</field>
+            <field name="product_tmpl_id" ref="demo_area_template"/>
+            <field name="compute_price">percentage</field>
+            <field name="base">list_price</field>
+            <field name="price_discount">5.0</field>
+            <field name="custom_name">Demo 1500 x 600 area rule</field>
+            <field name="min_area">800000</field>
+            <field name="max_area">1000000</field>
+        </record>
+    </data>
+</odoo>

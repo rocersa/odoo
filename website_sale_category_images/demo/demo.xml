@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_public_category" model="product.public.category">
+            <field name="name">Corten Demo Collection</field>
+            <field name="sequence">90</field>
+        </record>
+        <record id="demo_public_category_image_hero" model="product.public.category.image">
+            <field name="name">Corten Demo Collection — Hero</field>
+            <field name="sequence">10</field>
+            <field name="category_id" ref="demo_public_category"/>
+            <field name="website_ids" eval="[(6, 0, [ref('website.default_website')])]"/>
+            <field name="image_1920" type="base64" file="website_sale_category_images/static/demo/category_hero.png"/>
+        </record>
+        <record id="demo_public_category_image_detail" model="product.public.category.image">
+            <field name="name">Corten Demo Collection — Detail</field>
+            <field name="sequence">20</field>
+            <field name="category_id" ref="demo_public_category"/>
+            <field name="website_ids" eval="[(6, 0, [ref('website.default_website')])]"/>
+            <field name="image_1920" type="base64" file="website_sale_category_images/static/demo/category_detail.png"/>
+        </record>
+        <record id="demo_category_product_template" model="product.template">
+            <field name="name">Demo Corten Collection Panel</field>
+            <field name="default_code">DEMO-CAT-PANEL</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">199.0</field>
+            <field name="is_published" eval="True"/>
+            <field name="public_categ_ids" eval="[(6, 0, [ref('demo_public_category')])]"/>
+        </record>
+    </data>
+</odoo>

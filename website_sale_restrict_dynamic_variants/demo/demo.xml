@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_attr_panel_length" model="product.attribute">
+            <field name="name">Demo Panel Length</field>
+        </record>
+        <record id="demo_val_len_1500" model="product.attribute.value">
+            <field name="name">1500 mm</field>
+            <field name="attribute_id" ref="demo_attr_panel_length"/>
+        </record>
+        <record id="demo_val_len_1800" model="product.attribute.value">
+            <field name="name">1800 mm</field>
+            <field name="attribute_id" ref="demo_attr_panel_length"/>
+        </record>
+        <record id="demo_val_len_2100" model="product.attribute.value">
+            <field name="name">2100 mm</field>
+            <field name="attribute_id" ref="demo_attr_panel_length"/>
+        </record>
+        <record id="demo_attr_panel_height" model="product.attribute">
+            <field name="name">Demo Panel Height</field>
+        </record>
+        <record id="demo_val_height_600" model="product.attribute.value">
+            <field name="name">600 mm</field>
+            <field name="attribute_id" ref="demo_attr_panel_height"/>
+        </record>
+        <record id="demo_val_height_900" model="product.attribute.value">
+            <field name="name">900 mm</field>
+            <field name="attribute_id" ref="demo_attr_panel_height"/>
+        </record>
+        <record id="demo_restricted_template" model="product.template">
+            <field name="name">Demo Restricted Panel</field>
+            <field name="default_code">DEMO-RESTRICTED-PANEL</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">159.0</field>
+            <field name="is_published" eval="True"/>
+            <field name="restrict_dynamic_variants" eval="True"/>
+            <field name="attribute_line_ids" eval="[
+                (0, 0, {'attribute_id': ref('demo_attr_panel_length'), 'value_ids': [(6, 0, [ref('demo_val_len_1500'), ref('demo_val_len_1800'), ref('demo_val_len_2100')])]}),
+                (0, 0, {'attribute_id': ref('demo_attr_panel_height'), 'value_ids': [(6, 0, [ref('demo_val_height_600'), ref('demo_val_height_900')])]}),
+            ]"/>
+        </record>
+    </data>
+</odoo>

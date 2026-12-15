@@ -3,7 +3,7 @@
 {
     "name": "Website Sale Attribute Value Existing",
     "summary": "Allow hide attributes values not used in variants",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "development_status": "Production/Stable",
     "category": "Website",
     "website": "https://github.com/OCA/e-commerce",
@@ -23,4 +23,5 @@
             "website_sale_product_attribute_value_filter_existing_search_desk_tour.esm.js",
         ]
     },
+    'demo': ['demo/demo.xml'],
 }

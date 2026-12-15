@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Sale Shipping Guard",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "summary": "Require a delivery method before confirming an order of physical goods",
     "description": """
 Sale shipping guard

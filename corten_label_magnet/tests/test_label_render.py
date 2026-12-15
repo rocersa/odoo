@@ -35,7 +35,8 @@ class TestLabelRender(TransactionCase):
         product = self.env["product.product"].create({
             "name": "Corten Ring 450mm radius 200mm tall 3mm",
             "default_code": "CorRin450-200-3",
-            "type": "product",
+            "type": "consu",
+            "is_storable": True,
         })
         kind, name, code, detail = _label_fields(product)
         self.assertEqual(kind, "product")
@@ -88,14 +89,16 @@ class TestLabelRender(TransactionCase):
 
     def test_wizard_offers_all_lengths(self):
         field = self.env["product.label.layout"]._fields["print_format"]
-        self.assertIn("corten_magnet", field.selection)
-        self.assertIn("corten_magnet_100", field.selection)
-        self.assertIn("corten_magnet_image", field.selection)
+        formats = {key for key, _label in field.selection}
+        self.assertIn("corten_magnet", formats)
+        self.assertIn("corten_magnet_100", formats)
+        self.assertIn("corten_magnet_image", formats)
 
         product = self.env["product.product"].create({
             "name": "Flamed Corten Edging 1000",
             "default_code": "CT-EDG-1000",
-            "type": "product",
+            "type": "consu",
+            "is_storable": True,
         })
         for fmt, xml_id in (
             ("corten_magnet", "corten_label_magnet.action_corten_label_location"),
@@ -116,7 +119,8 @@ class TestLabelRender(TransactionCase):
         product = self.env["product.product"].create({
             "name": "Flamed Corten Edging 1000",
             "default_code": "CT-EDG-1000",
-            "type": "product",
+            "type": "consu",
+            "is_storable": True,
         })
         for model, page_h in (
             ("report.corten_label_magnet.report_label", 70),

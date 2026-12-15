@@ -187,8 +187,15 @@ def create_test_config_settings(env, **kwargs):
         if field_info.get("required") and field_name not in values:
             field_type = field_info.get("type")
 
-            # Skip computed and readonly fields
-            if field_info.get("compute") or field_info.get("readonly"):
+            # Skip computed, readonly and related fields: their value comes from
+            # the company/record they point at, and overwriting them can trip
+            # real-data constraints (e.g. account_price_include on an invoiced
+            # company).
+            if (
+                field_info.get("compute")
+                or field_info.get("readonly")
+                or field_info.get("related")
+            ):
                 continue
 
             # Provide safe defaults based on field type

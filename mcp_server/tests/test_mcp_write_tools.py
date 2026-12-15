@@ -38,7 +38,7 @@ from odoo.exceptions import UserError
 from odoo.tests import common, tagged
 from odoo.tools import mute_logger
 
-from ..controllers import rate_limiting, utils
+from ..controllers import mcp, rate_limiting, utils
 from .test_helpers import create_test_user, users_groups_field
 
 
@@ -50,6 +50,7 @@ class TestMcpWriteTools(common.HttpCase):
         super().setUp()
         utils.clear_mcp_caches()
         rate_limiting._api_limiter.clear()
+        mcp._audit_write_limiter.clear()
 
         unique_id = str(int(time.time() * 1000))[-6:]
 

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_cat_au" model="product.public.category">
+            <field name="name">Demo AU Range</field>
+            <field name="sequence">95</field>
+            <field name="public_website_ids" eval="[(6, 0, [ref('website.default_website')])]"/>
+        </record>
+        <record id="demo_cat_second" model="product.public.category">
+            <field name="name">Demo Second Site Range</field>
+            <field name="sequence">96</field>
+            <field name="public_website_ids" eval="[(6, 0, [ref('website.website2')])]"/>
+        </record>
+        <record id="demo_multi_au_template" model="product.template">
+            <field name="name">Demo AU-only Gabion Panel</field>
+            <field name="default_code">DEMO-WEB-AU</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">129.0</field>
+            <field name="is_published" eval="True"/>
+            <field name="public_website_ids" eval="[(6, 0, [ref('website.default_website')])]"/>
+            <field name="public_categ_ids" eval="[(6, 0, [ref('demo_cat_au')])]"/>
+        </record>
+        <record id="demo_multi_second_template" model="product.template">
+            <field name="name">Demo Second-site Corten Panel</field>
+            <field name="default_code">DEMO-WEB-SECOND</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">139.0</field>
+            <field name="is_published" eval="True"/>
+            <field name="public_website_ids" eval="[(6, 0, [ref('website.website2')])]"/>
+            <field name="public_categ_ids" eval="[(6, 0, [ref('demo_cat_second')])]"/>
+        </record>
+    </data>
+</odoo>

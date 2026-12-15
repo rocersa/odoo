@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_identity_au" model="voip.caller.identity">
+            <field name="name">Demo AU Sales</field>
+            <field name="phone_number">+61291234567</field>
+            <field name="country_id" ref="base.au"/>
+            <field name="business_unit">Corten</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="user_ids" eval="[(6, 0, [ref('base.user_demo')])]"/>
+        </record>
+        <record id="demo_identity_uk" model="voip.caller.identity">
+            <field name="name">Demo UK Support</field>
+            <field name="phone_number">+442079460123</field>
+            <field name="country_id" ref="base.uk"/>
+            <field name="business_unit">Gabion1</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="base.user_demo" model="res.users">
+            <field name="voip_caller_identity_ids" eval="[(4, ref('demo_identity_au'))]"/>
+            <field name="voip_default_caller_identity_id" ref="demo_identity_au"/>
+        </record>
+    </data>
+</odoo>

@@ -4,7 +4,7 @@
 {
     "name": "Delivery Carrier Manual Price",
     "summary": "Allow setting manual shipping cost in sale order.",
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Delivery",
     "website": "https://github.com/OCA/delivery-carrier",
     "author": "ForgeFlow,Odoo Community Association (OCA)",
@@ -15,4 +15,5 @@
     "data": ["wizard/choose_delivery_carrier_views.xml", "views/delivery_view.xml"],
     "application": False,
     "installable": True,
+    'demo': ['demo/demo.xml'],
 }

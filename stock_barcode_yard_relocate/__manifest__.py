@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Barcode Yard Relocate",
-    "version": "19.0.1.0.1",
+    "version": "19.0.1.0.2",
     "summary": "Move a product's full quantity between locations from the barcode app",
     "description": """
 Yard relocate
@@ -41,4 +41,5 @@ it does not modify upstream ``stock_barcode``.
     },
     "installable": True,
     "application": False,
+    'demo': ['demo/demo.xml'],
 }

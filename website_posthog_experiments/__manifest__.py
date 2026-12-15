@@ -1,7 +1,7 @@
 {
     "name": "Website PostHog Experiments",
     "summary": "A/B test website pages with PostHog experiments",
-    "version": "19.0.1.0.6",
+    "version": "19.0.1.0.7",
     "category": "Website",
     "author": "Rocersa",
     "license": "LGPL-3",
@@ -16,4 +16,5 @@
         "views/res_config_settings_views.xml",
         "views/website_templates.xml",
     ],
+    'demo': ['demo/demo.xml'],
 }

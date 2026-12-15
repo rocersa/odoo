@@ -1,7 +1,7 @@
 {
     "name": "Gabion Panel Proxy Pricing",
     "summary": "Price non-standard Gabion panel lengths at the storefront's proxy length.",
-    "version": "19.0.1.1.0",
+    "version": "19.0.1.1.1",
     "category": "Sales/Sales",
     "author": "Rocersa",
     "license": "AGPL-3",
@@ -16,4 +16,5 @@
     ],
     "installable": True,
     "application": False,
+    'demo': ['demo/demo.xml'],
 }

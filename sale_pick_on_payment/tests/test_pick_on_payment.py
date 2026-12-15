@@ -41,9 +41,21 @@ class TestPickOnPayment(TransactionCase):
                 "type": "bank",
                 "code": "BNK",
             })
+        cls.carrier = None
+        if "delivery.carrier" in cls.env:
+            delivery_product = cls.env["product.product"].create({
+                "name": "Pick On Payment Delivery",
+                "type": "service",
+            })
+            cls.carrier = cls.env["delivery.carrier"].create({
+                "name": "Pick On Payment Fixed",
+                "delivery_type": "fixed",
+                "fixed_price": 0,
+                "product_id": delivery_product.id,
+            })
 
     def _order(self, *products):
-        return self.env["sale.order"].create({
+        vals = {
             "partner_id": self.partner.id,
             "order_line": [
                 (0, 0, {
@@ -52,7 +64,10 @@ class TestPickOnPayment(TransactionCase):
                 })
                 for product in products
             ],
-        })
+        }
+        if self.carrier is not None:
+            vals["carrier_id"] = self.carrier.id
+        return self.env["sale.order"].create(vals)
 
     def _confirmed_invoiced(self, *products):
         order = self._order(*products)

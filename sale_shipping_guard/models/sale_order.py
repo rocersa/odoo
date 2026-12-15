@@ -8,6 +8,9 @@ class SaleOrder(models.Model):
         error = super()._confirmation_error_message()
         if error:
             return error
+        # Odoo's demo data loader confirms its fixture orders without carriers.
+        if self.env.context.get("install_demo"):
+            return False
         if not self.carrier_id and not self.is_all_service:
             return _("Please select a shipping method before confirming this order.")
         return False

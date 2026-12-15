@@ -43,7 +43,13 @@ class GabionCutDemo(models.TransientModel):
     @api.model
     def _ensure_product(self, code, company, sale_ok=True):
         product = self.env["product.product"].search(
-            [("default_code", "=", code)], limit=1
+            [
+                ("default_code", "=", code),
+                "|",
+                ("company_id", "=", company.id),
+                ("company_id", "=", False),
+            ],
+            limit=1,
         )
         if product:
             return product
@@ -71,7 +77,14 @@ class GabionCutDemo(models.TransientModel):
 
     @api.model
     def _set_quant(self, product, location, quantity):
-        current = self.env["stock.quant"]._get_available_quantity(product, location)
+        # Compare against on-hand, not available: a reserved quant is still
+        # stock, and a loader rerun must not add the reserved amount back on
+        # top of the stocktake count.
+        quants = self.env["stock.quant"].search([
+            ("product_id", "=", product.id),
+            ("location_id", "=", location.id),
+        ])
+        current = sum(quants.mapped("quantity"))
         delta = quantity - current
         if abs(delta) > 1e-9:
             self.env["stock.quant"]._update_available_quantity(
@@ -106,7 +119,13 @@ class GabionCutDemo(models.TransientModel):
     @api.model
     def _customer(self, company):
         partner = self.env["res.partner"].search(
-            [("name", "=", "Gabion Cut Staging Demo")], limit=1
+            [
+                ("name", "=", "Gabion Cut Staging Demo"),
+                "|",
+                ("company_id", "=", company.id),
+                ("company_id", "=", False),
+            ],
+            limit=1,
         )
         if not partner:
             partner = self.env["res.partner"].create({
@@ -143,7 +162,13 @@ class GabionCutDemo(models.TransientModel):
         if "delivery.carrier" not in self.env:
             return None
         carrier = self.env["delivery.carrier"].search(
-            [("name", "=", "Gabion Cut Demo")], limit=1
+            [
+                ("name", "=", "Gabion Cut Demo"),
+                "|",
+                ("company_id", "=", company.id),
+                ("company_id", "=", False),
+            ],
+            limit=1,
         )
         if carrier:
             return carrier
@@ -170,7 +195,8 @@ class GabionCutDemo(models.TransientModel):
     @api.model
     def _sale_order(self, ref, lines, customer, company):
         order = self.env["sale.order"].search(
-            [("client_order_ref", "=", ref)], limit=1
+            [("client_order_ref", "=", ref), ("company_id", "=", company.id)],
+            limit=1,
         )
         if not order:
             order = self.env["sale.order"].create({

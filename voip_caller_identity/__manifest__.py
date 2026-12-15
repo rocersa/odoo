@@ -17,7 +17,7 @@
     """,
     "author": "Harry",
     "category": "Productivity/Phone",
-    "version": "19.0.1.0.27",
+    "version": "19.0.1.0.28",
     "depends": ["voip", "crm"],
     "data": [
         "security/voip_caller_identity_security.xml",
@@ -36,4 +36,5 @@
     "application": False,
     "installable": True,
     "license": "LGPL-3",
+    'demo': ['demo/demo.xml'],
 }

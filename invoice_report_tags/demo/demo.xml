@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_tag_sale_type" model="crm.tag">
+            <field name="name">retaining wall</field>
+            <field name="color" eval="2"/>
+        </record>
+        <record id="demo_tag_steps" model="crm.tag">
+            <field name="name">Steps</field>
+            <field name="color" eval="3"/>
+        </record>
+        <record id="demo_tag_status" model="crm.tag">
+            <field name="name">HOLD</field>
+            <field name="color" eval="1"/>
+        </record>
+        <record id="demo_tag_container" model="crm.tag">
+            <field name="name">AUSC9</field>
+            <field name="color" eval="4"/>
+        </record>
+        <record id="demo_customer_type" model="res.partner.category">
+            <field name="name">Demo Retail Customer</field>
+            <field name="color" eval="6"/>
+        </record>
+        <record id="base.res_partner_2" model="res.partner">
+            <field name="category_id" eval="[(4, ref('demo_customer_type'))]"/>
+        </record>
+        <record id="sale.sale_order_1" model="sale.order">
+            <field name="tag_ids" eval="[(4, ref('demo_tag_sale_type')), (4, ref('demo_tag_status')), (4, ref('demo_tag_container'))]"/>
+        </record>
+        <record id="sale.sale_order_2" model="sale.order">
+            <field name="tag_ids" eval="[(4, ref('demo_tag_steps'))]"/>
+        </record>
+    </data>
+</odoo>

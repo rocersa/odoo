@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="demo_product_ring" model="product.product">
+            <field name="name">Corten Ring 450mm radius 200mm tall 3mm</field>
+            <field name="default_code">CorRin450-200-3</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">145.0</field>
+        </record>
+        <record id="demo_product_edging" model="product.product">
+            <field name="name">Flamed Corten Edging 1000</field>
+            <field name="default_code">CT-EDG-1000</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="sale_ok" eval="True"/>
+            <field name="list_price">78.0</field>
+            <field name="image_1920" type="base64" file="corten_label_magnet/static/demo/corten_edging.png"/>
+        </record>
+        <record id="demo_loc_aucc" model="stock.location">
+            <field name="name">AUC/UCC</field>
+            <field name="usage">internal</field>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_loc_r01_b03_l2" model="stock.location">
+            <field name="name">R01/B03-L2</field>
+            <field name="usage">internal</field>
+            <field name="location_id" ref="demo_loc_aucc"/>
+            <field name="barcode">AUC/UCC/R01/B03-L2</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+    </data>
+</odoo>
