@@ -415,6 +415,7 @@ class TestMcpWriteTools(common.HttpCase):
         )
         self.assertEqual(after, before + 1)
 
+    @mute_logger("odoo.tools.translate")
     def test_json_safe_caps_returned_recordset(self):
         """A recordset return is bounded so the output size cannot blow up.
 

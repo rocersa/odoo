@@ -6,7 +6,7 @@ import json
 
 class Main(WebsiteSale):
 
-    @http.route(['/shop/get/quote'], type='http', auth="public", website=True)
+    @http.route(['/shop/get/quote'], type='http', auth="public", website=True, sitemap=False)
     def shop_get_quote(self):
         """Handle quote request for logged-in users"""
         order = request.cart
@@ -17,7 +17,7 @@ class Main(WebsiteSale):
         value = {'order': order}
         return request.render("eg_website_quote.eg_website_quote_template", value)
 
-    @http.route(['/shop/get/quote/submit'], type='http', auth="public", website=True, methods=['POST'], csrf=True)
+    @http.route(['/shop/get/quote/submit'], type='http', auth="public", website=True, methods=['POST'], csrf=True, sitemap=False)
     def shop_get_quote_submit(self, **post):
         """Handle quote request form submission for guest users"""
         order = request.cart
