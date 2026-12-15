@@ -176,6 +176,34 @@ class TestGabionCut(TransactionCase):
         self.assertGreater(sum(mo.workorder_ids.mapped("duration_expected")), 0)
 
     # ------------------------------------------------------------------
+    # Operation sheet source locations
+    # ------------------------------------------------------------------
+    def _bay(self, name):
+        return self.env["stock.location"].create({
+            "name": name,
+            "usage": "internal",
+            "location_id": self.location.id,
+            "company_id": self.company.id,
+        })
+
+    def test_operation_sheet_shows_fetch_location(self):
+        bay = self._bay("Bay 1G")
+        self._stock(self.part_1800_375, 2, location=bay)
+        picking = self._pick("GAB-SHEET-LOC", self.part_1800_375, 2)
+        sheet = picking.gabion_operation_sheet
+        self.assertIn("2     x Gab4.5-1800-375 [Bay 1G]", sheet)
+
+    def test_operation_sheet_shows_cut_source_location(self):
+        self.company.gabion_cut_enabled = True
+        bay = self._bay("Bay 2E")
+        self._stock(self.source_1800_900, 1, location=bay)
+        picking = self._pick("GAB-SHEET-CUT", self.part_1800_375, 2)
+        plan = self.planner._plan(picking, self.company, location=self.location)
+        self.planner.create_from_plan(plan["lines"])
+        sheet = picking.gabion_operation_sheet
+        self.assertIn("1     x Gab4.5-1800-900 [Bay 2E]   (cut source)", sheet)
+
+    # ------------------------------------------------------------------
     # Collect order location
     # ------------------------------------------------------------------
     def _quant_qty(self, product, location):
