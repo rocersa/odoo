@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_delivery_run_form_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.batch.form.delivery.dispatch</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock_fleet.stock_picking_batch_form"/>
+        <field name="arch" type="xml">
+            <field name="company_id" position="before">
+                <field name="is_shared_yard_run" invisible="1"/>
+                <field name="is_mixed_run" invisible="1"/>
+            </field>
+            <field name="picking_type_id" position="after">
+                <field name="run_company_id"/>
+            </field>
+            <field name="scheduled_date" position="after">
+                <field name="end_date" readonly="1"/>
+            </field>
+            <field name="vehicle_id" position="after">
+                <field name="driver_id"/>
+            </field>
+            <field name="dock_id" position="attributes">
+                <attribute name="invisible">not allowed_dock_ids or is_shared_yard_run</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_delivery_run_tree_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.batch.list.delivery.dispatch</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock_fleet.stock_picking_batch_tree"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="after">
+                <field name="run_company_id" optional="hide"/>
+                <field name="driver_id" optional="hide"/>
+                <field name="is_shared_yard_run" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_delivery_run_filter_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.batch.filter.delivery.dispatch</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock_fleet.stock_picking_batch_filter"/>
+        <field name="arch" type="xml">
+            <filter name="my_transfers" position="after">
+                <filter name="shared_yard_run" string="Shared Yard Runs" domain="[('company_id.delivery_shared_yard', '=', True)]"/>
+                <filter name="internal_delivery_run" string="Internal Delivery Runs" domain="[('picking_ids.carrier_id.is_internal_delivery', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_delivery_run_gantt_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.batch.gantt.delivery.dispatch</field>
+        <field name="model">stock.picking.batch</field>
+        <field name="inherit_id" ref="stock_fleet_enterprise.view_stock_picking_batch_gantt"/>
+        <field name="arch" type="xml">
+            <xpath expr="//gantt" position="attributes">
+                <attribute name="default_group_by">vehicle_id</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_delivery_run" model="ir.actions.act_window">
+        <field name="name">Delivery Runs</field>
+        <field name="res_model">stock.picking.batch</field>
+        <field name="view_mode">list,kanban,form,gantt,calendar,graph,pivot</field>
+        <field name="domain">[('is_wave', '=', False), '|', ('company_id.delivery_shared_yard', '=', True), ('picking_ids.carrier_id.is_internal_delivery', '=', True)]</field>
+        <field name="context">{'search_default_shared_yard_run': True}</field>
+        <field name="search_view_id" ref="stock_picking_batch.stock_picking_batch_filter"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a delivery run</p>
+            <p>Group ready internal deliveries by vehicle and driver, then validate the run.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_delivery_picking_map" model="ir.ui.view">
+        <field name="name">stock.picking.delivery.map</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <map res_partner="partner_id" default_order="batch_sequence" allow_resequence="true" routing="1" js_class="rocersa_delivery_route_map" panel_title="Stops">
+                <field name="scheduled_date" string="Scheduled Date"/>
+                <field name="batch_sequence" string="Sequence"/>
+            </map>
+        </field>
+    </record>
+
+    <record id="action_delivery_run_map" model="ir.actions.act_window">
+        <field name="name">Route Map</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'map', 'view_id': ref('view_delivery_picking_map')})]"/>
+    </record>
+</odoo>

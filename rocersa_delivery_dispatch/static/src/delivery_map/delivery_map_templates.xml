@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="rocersa_delivery.MapRenderer.PinListContainer" t-inherit="web_map.MapRenderer.PinListContainer" t-inherit-mode="primary">
+        <xpath expr="//div[hasclass('o-map-view--buttons')]" position="after">
+            <div t-if="routeSummary" class="o_delivery_route_summary mb-3">
+                <div class="small text-muted">Round trip via yard</div>
+                <div class="fw-bold">
+                    <span t-esc="formatDuration(routeSummary.duration)"/>
+                    <span> · </span>
+                    <span t-esc="formatDistance(routeSummary.distance)"/>
+                </div>
+            </div>
+        </xpath>
+    </t>
+</templates>

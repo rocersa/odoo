@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_delivery_picking_pending_list" model="ir.ui.view">
+        <field name="name">stock.picking.delivery.pending.list</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <list string="Pending Deliveries" create="0" delete="0" default_order="scheduled_date asc">
+                <header>
+                    <button name="action_create_delivery_run" type="object" string="Create Delivery Run" class="btn-primary"/>
+                </header>
+                <field name="picking_type_code" column_invisible="True"/>
+                <field name="is_internal_delivery" column_invisible="True"/>
+                <field name="delivery_pending" column_invisible="True"/>
+                <field name="name"/>
+                <field name="origin"/>
+                <field name="partner_id"/>
+                <field name="delivery_street" optional="show"/>
+                <field name="delivery_city" optional="show"/>
+                <field name="zip" optional="show"/>
+                <field name="carrier_id"/>
+                <field name="scheduled_date" widget="remaining_days"/>
+                <field name="delivery_age_hours" optional="show"/>
+                <field name="shipping_weight" optional="hide"/>
+                <field name="shipping_volume" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'assigned'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_delivery_picking_pending_kanban" model="ir.ui.view">
+        <field name="name">stock.picking.delivery.pending.kanban</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" sample="1">
+                <field name="company_id"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex mb-1">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <field name="state" widget="label_selection" class="ms-auto"/>
+                        </div>
+                        <field name="partner_id"/>
+                        <div class="text-muted">
+                            <field name="delivery_street" class="me-2"/>
+                            <field name="delivery_city" class="me-2"/>
+                            <field name="zip"/>
+                        </div>
+                        <footer class="pt-0">
+                            <div class="d-flex justify-content-between">
+                                <field name="carrier_id"/>
+                                <field name="scheduled_date" widget="remaining_days"/>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <field name="company_id"/>
+                                <field name="delivery_age_hours"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_delivery_picking_form_carrier_fields" model="ir.ui.view">
+        <field name="name">stock.picking.form.delivery.dispatch.carrier</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock_delivery.view_picking_withcarrier_out_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='carrier_data']/field[@name='carrier_id']" position="after">
+                <field name="is_internal_delivery" readonly="1"/>
+                <field name="delivery_pending" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_delivery_picking_form_run" model="ir.ui.view">
+        <field name="name">stock.picking.form.delivery.dispatch.run</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock_picking_batch.stock_picking_form_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='batch_id']" position="after">
+                <field name="delivery_run_id" readonly="1"/>
+            </xpath>
+            <div name="button_box" position="inside">
+                <button name="action_create_delivery_run" type="object" string="Create Delivery Run" class="oe_stat_button" icon="fa-truck" invisible="not delivery_pending"/>
+            </div>
+        </field>
+    </record>
+
+    <record id="view_delivery_picking_tree_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.list.delivery.dispatch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="is_internal_delivery" optional="hide"/>
+                <field name="delivery_pending" optional="hide"/>
+                <field name="delivery_run_id" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_delivery_picking_search_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.search.delivery.dispatch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="carrier_id"/>
+                <field name="delivery_run_id"/>
+            </field>
+            <filter name="starred" position="after">
+                <filter name="delivery_pending" string="Pending Internal Delivery" domain="[('delivery_pending', '=', True)]"/>
+                <filter name="internal_delivery" string="Internal Delivery" domain="[('is_internal_delivery', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="action_create_delivery_run" model="ir.actions.server">
+        <field name="name">Create Delivery Run</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_create_delivery_run()
+        </field>
+    </record>
+
+    <record id="action_delivery_pending" model="ir.actions.act_window">
+        <field name="name">Pending Deliveries</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('delivery_pending', '=', True)]</field>
+        <field name="context">{'contact_display': 'partner_address'}</field>
+        <field name="search_view_id" ref="stock.view_picking_internal_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No deliveries are waiting for dispatch</p>
+            <p>Ready internal deliveries appear here until they are added to a delivery run.</p>
+        </field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'sequence': 1, 'view_mode': 'list', 'view_id': ref('rocersa_delivery_dispatch.view_delivery_picking_pending_list')}), (0, 0, {'sequence': 2, 'view_mode': 'kanban', 'view_id': ref('rocersa_delivery_dispatch.view_delivery_picking_pending_kanban')}), (0, 0, {'sequence': 3, 'view_mode': 'form', 'view_id': ref('stock.view_picking_form')})]"/>
+    </record>
+</odoo>
