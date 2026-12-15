@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="rocersa_delivery.DeliveryMapSummary" t-inherit="web_map.MapRenderer" t-inherit-mode="extension">
+    <t t-name="rocersa_delivery.DeliveryMapSummary" t-inherit="web_map.MapRenderer.PinListContainer" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('o-map-view--buttons')]" position="after">
             <div t-if="routeSummary" class="o_delivery_route_summary mb-3">
                 <div class="small text-muted">Round trip via yard</div>
