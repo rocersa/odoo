@@ -27,6 +27,7 @@ from unittest.mock import patch
 
 from odoo.exceptions import AccessError, MissingError
 from odoo.tests import common, tagged
+from odoo.tools import mute_logger
 
 from ..controllers import mcp, rate_limiting, utils
 from ..models.mcp_tools_read import DEFAULT_LIMIT, MAX_LIMIT
@@ -1201,9 +1202,10 @@ class TestMcpReadTools(common.HttpCase):
         MCP isError result the model can react to, not a JSON-RPC protocol error
         some clients treat as fatal. The message is sanitized (no traceback).
         """
-        result = self._call_tool(
-            "get_record", {"model": "res.partner", "record_id": "abc"}
-        )
+        with mute_logger("odoo.addons.mcp_server.controllers.mcp"):
+            result = self._call_tool(
+                "get_record", {"model": "res.partner", "record_id": "abc"}
+            )
         self.assertTrue(result["isError"], msg=result)
         text = result["content"][0]["text"]
         self.assertTrue(text.strip())
