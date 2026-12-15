@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="stock_picking_batch.stock_picking_batch_multicompany_rule" model="ir.rule">
+            <field name="domain_force">['|', '&amp;', ('company_id.delivery_shared_yard', '=', False), ('company_id', 'in', company_ids), '&amp;', ('company_id.delivery_shared_yard', '=', True), ('company_id', 'in', company_ids), ('picking_ids', 'not any', [('company_id', 'not in', company_ids)])]</field>
+        </record>
+    </data>
+</odoo>

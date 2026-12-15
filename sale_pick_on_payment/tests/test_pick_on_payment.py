@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from datetime import timedelta
+
 from odoo import fields
 from odoo.tests import TransactionCase, tagged
 
@@ -197,3 +199,58 @@ class TestPickOnPayment(TransactionCase):
 
         self.assertFalse(order.picking_ids)
         self.assertFalse(order.sale_pick_missing)
+
+    def test_manual_release_deadline_is_24h_after_release(self):
+        order = self._order(self.product)
+        order.action_confirm()
+        before = fields.Datetime.now()
+
+        order.action_sale_pick_create_delivery()
+
+        after = fields.Datetime.now()
+        picking = order.picking_ids
+        self.assertTrue(picking.date_deadline)
+        self.assertGreaterEqual(
+            picking.date_deadline,
+            before + timedelta(hours=24) - timedelta(seconds=1),
+        )
+        self.assertLessEqual(
+            picking.date_deadline,
+            after + timedelta(hours=24) + timedelta(seconds=1),
+        )
+        self.assertEqual(
+            picking.date_deadline,
+            order.pick_release_date + timedelta(hours=24),
+        )
+
+    def test_payment_release_deadline_is_24h_after_payment(self):
+        order = self._order(self.product)
+        order.action_confirm()
+        invoice = order._create_invoices()
+        invoice.action_post()
+        before = fields.Datetime.now()
+
+        self._register_payment(invoice)
+
+        after = fields.Datetime.now()
+        picking = order.picking_ids
+        self.assertTrue(picking.date_deadline)
+        self.assertGreaterEqual(
+            picking.date_deadline,
+            before + timedelta(hours=24) - timedelta(seconds=1),
+        )
+        self.assertLessEqual(
+            picking.date_deadline,
+            after + timedelta(hours=24) + timedelta(seconds=1),
+        )
+
+    def test_commitment_date_wins_over_release_deadline(self):
+        commitment = fields.Datetime.now() + timedelta(days=5)
+        order = self._order(self.product)
+        order.write({"commitment_date": commitment})
+        order.action_confirm()
+
+        order.action_sale_pick_create_delivery()
+
+        picking = order.picking_ids
+        self.assertEqual(picking.date_deadline, commitment)

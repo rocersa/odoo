@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_delivery_dispatch_root" name="Delivery" sequence="141" groups="stock.group_stock_user">
+        <menuitem id="menu_delivery_pending" name="Pending" action="action_delivery_pending" sequence="10" groups="stock.group_stock_user"/>
+        <menuitem id="menu_delivery_runs" name="Runs" action="action_delivery_run" sequence="20" groups="stock.group_stock_user"/>
+    </menuitem>
+</odoo>

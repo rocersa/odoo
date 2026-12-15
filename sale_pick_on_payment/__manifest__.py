@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Sale Pick On Payment",
-    "version": "19.0.1.0.2",
+    "version": "19.0.1.0.3",
     "summary": "Create the delivery when the invoice is paid, not at confirmation",
     "description": """
 Sale pick on payment
@@ -41,6 +41,10 @@ What it does
   locked order. Both the manual and the paid release clear the lock for the
   launch and restore it, so the delivery is created while the order stays
   locked.
+- Sets the delivery **Deadline** when the order is released: the outgoing
+  moves get ``date_deadline = release time + 24h``, so the yard deadline starts
+  when the order is released rather than when the order was placed. An order
+  with a commitment date keeps that date as the deadline.
 
 Decisions (Harry, 2026-11-26)
 -----------------------------
