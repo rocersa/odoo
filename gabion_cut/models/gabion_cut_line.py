@@ -56,16 +56,25 @@ class GabionCutLine(models.Model):
                 text += " + %g × %s (Store)" % (line.offcut_qty, offcut)
             line.pattern = text
 
-    @api.depends("offcut_id")
+    @api.depends("offcut_id", "picking_id", "production_id")
     def _compute_offcut_stock(self):
         Quant = self.env["stock.quant"].sudo()
         for line in self:
             if not line.offcut_id:
                 line.offcut_stock = ""
                 continue
+            warehouse = (
+                line.picking_id.picking_type_id.warehouse_id
+                or line.production_id.picking_type_id.warehouse_id
+            )
+            stock_location = warehouse.lot_stock_id
+            if not stock_location:
+                line.offcut_stock = "No stock — choose a location"
+                continue
             quants = Quant.search([
                 ("product_id", "=", line.offcut_id.id),
                 ("location_id.usage", "=", "internal"),
+                ("location_id", "child_of", stock_location.id),
                 ("quantity", ">", 0),
             ])
             totals = {}
