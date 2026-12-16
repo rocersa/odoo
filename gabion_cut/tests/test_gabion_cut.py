@@ -203,6 +203,35 @@ class TestGabionCut(TransactionCase):
         sheet = picking.gabion_operation_sheet
         self.assertIn("1     x Gab4.5-1800-900 [Bay 2E]   (cut source)", sheet)
 
+    def test_offcut_stock_only_lists_locations_under_stock(self):
+        self.company.gabion_cut_enabled = True
+        stock_bay = self._bay("Bay 1B")
+        output = self.env["stock.location"].create({
+            "name": "Output",
+            "usage": "internal",
+            "location_id": self.warehouse.view_location_id.id,
+            "company_id": self.company.id,
+        })
+        cage = self.env["stock.location"].create({
+            "name": "Cage",
+            "usage": "internal",
+            "location_id": output.id,
+            "company_id": self.company.id,
+        })
+        self._stock(self.source_2100_750, 1)
+        picking = self._pick("GAB-OFFCUT-LOC", self.part_975_750, 1)
+        plan = self.planner._plan(picking, self.company, location=self.location)
+        mo = self.planner.create_from_plan(plan["lines"])
+        line = mo.cut_line_ids.filtered("offcut_id")[:1]
+        self.assertEqual(line.offcut_id, self.offcut_1050_750)
+        self._stock(self.offcut_1050_750, 16, location=stock_bay)
+        self._stock(self.offcut_1050_750, 16, location=cage)
+        line.invalidate_recordset(["offcut_stock"])
+        self.assertEqual(
+            line.offcut_stock, "%s (16)" % stock_bay.complete_name
+        )
+        self.assertNotIn("Cage", line.offcut_stock)
+
     # ------------------------------------------------------------------
     # Collect order location
     # ------------------------------------------------------------------
