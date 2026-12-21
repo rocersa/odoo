@@ -2,6 +2,18 @@
 
 This Odoo module lets users choose an outbound caller identity (DID / brand) for each call made through the Odoo softphone. The selected identity is passed to the Asterisk/FreePBX server (`root@freepbx`) via a custom SIP header so that the outbound trunk can present the correct caller ID.
 
+## Softphone only in the installed PWA
+
+Odoo's VoIP softphone registers one SIP contact per browser tab. Staff keep
+several Odoo tabs open as extra screens, and FreePBX caps an extension at 3
+contacts (`remove_existing=no`), so stale tabs can fill the cap and stop a new
+tab from registering.
+
+This module restricts VoIP to the installed PWA (`display-mode: standalone`):
+ordinary browser tabs load no softphone, no systray item and no SIP
+registration; the installed app window holds the single registration per
+device. Staff open extra screens as browser tabs and answer calls in the app.
+
 ## How it works — Odoo side
 
 1. **Select an identity**  
