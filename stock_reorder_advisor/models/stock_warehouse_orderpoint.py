@@ -468,6 +468,7 @@ class StockWarehouseOrderpoint(models.Model):
             'runId': run_id,
             'source': 'odoo',
             'country': country_code,
+            'analysisDays': company.reorder_analysis_days or 365,
             'generatedAt': fields.Datetime.to_string(fields.Datetime.now()),
             'orderpoints': orderpoint_payload,
             'stock': stock,

@@ -122,6 +122,7 @@ class TestAdvisorOrchestration(TransactionCase):
             snapshot = Orderpoint._build_advisor_snapshot(self.env.company, 'run-abc')
         self.assertEqual(snapshot['runId'], 'run-abc')
         self.assertEqual(snapshot['country'], 'AU')
+        self.assertEqual(snapshot['analysisDays'], 365)
         orderpoint_rows = [
             row for row in snapshot['orderpoints'] if row['productKey'] == 'ADV-1'
         ]
