@@ -5,6 +5,8 @@ from odoo.tools import float_round
 class ProductPricelistItem(models.Model):
     _inherit = 'product.pricelist.item'
 
+    _PRICE_EXCLUDED_COMPONENT_CODES = frozenset({'GabBraWire'})
+
     base = fields.Selection(
         selection_add=[
             ('bom_component_pricelist', 'Component Retail Prices (BoM)'),
@@ -105,6 +107,8 @@ class ProductPricelistItem(models.Model):
         total = 0.0
         for line in bom.bom_line_ids:
             if line._skip_bom_line(product_product):
+                continue
+            if (line.product_id.default_code or '').strip() in self._PRICE_EXCLUDED_COMPONENT_CODES:
                 continue
             component_price = component_pricelist._get_product_price(
                 line.product_id,
