@@ -17,6 +17,7 @@ class TestGabionCut(TransactionCase):
         super().setUpClass()
         cls.company = cls.env["res.company"].create({
             "name": "Gabion Cut Test Co",
+            "gabion_cut_enabled": True,
         })
         cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=cls.company.ids))
         cls.warehouse = cls.env["stock.warehouse"].search(
