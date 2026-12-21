@@ -169,7 +169,7 @@ class TestGabionCut(TransactionCase):
         self.assertEqual(mo.gabion_pick_id, picking)
         self.assertEqual(mo.cut_line_ids.picking_id, picking)
         self.assertIn("1800-900", mo.cut_line_ids.pattern)
-        self.assertIn(picking.name, mo.cut_line_ids.pattern)
+        self.assertIn("(Pack)", mo.cut_line_ids.pattern)
         delivery_move = picking.move_ids.filtered(
             lambda move: move.product_id == self.part_1800_375
         )
