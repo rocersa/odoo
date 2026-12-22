@@ -1,0 +1,46 @@
+// Phone-only route (/voip/phone) loaded by the Rocersa Phone Electron shell.
+// The webclient renders without chrome and the softphone fills the window.
+
+body.o_voip_phone_shell {
+    overflow: hidden;
+
+    .o_main_navbar,
+    .o_action_manager {
+        display: none !important;
+    }
+
+    .o_voip_phone_shell_required {
+        height: 100vh;
+    }
+
+    .o-voip-SoftphoneContainer {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+    }
+
+    .o-voip-Softphone {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        max-height: none !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        z-index: 2000 !important;
+
+        header button[title="Hide"] {
+            display: none !important;
+        }
+    }
+
+    .o_voip_phone_machine_id {
+        font-size: 0.72rem;
+        font-family: monospace;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 55%;
+    }
+}

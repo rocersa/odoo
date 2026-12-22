@@ -2,17 +2,34 @@
 
 This Odoo module lets users choose an outbound caller identity (DID / brand) for each call made through the Odoo softphone. The selected identity is passed to the Asterisk/FreePBX server (`root@freepbx`) via a custom SIP header so that the outbound trunk can present the correct caller ID.
 
-## Softphone only in the installed PWA
+## Phone-only route and the Rocersa Phone shell
 
-Odoo's VoIP softphone registers one SIP contact per browser tab. Staff keep
-several Odoo tabs open as extra screens, and FreePBX caps an extension at 3
-contacts (`remove_existing=no`), so stale tabs can fill the cap and stop a new
-tab from registering.
+The softphone is available only on `/voip/phone`, the page loaded by the
+Rocersa Phone Electron desktop app (`rocersa-phone/` in the workspace repo).
+The browser PWA route was tried and rejected: a web app cannot reliably raise
+itself from minimised/background or sit always-on-top on Windows.
 
-This module restricts VoIP to the installed PWA (`display-mode: standalone`):
-ordinary browser tabs load no softphone, no systray item and no SIP
-registration; the installed app window holds the single registration per
-device. Staff open extra screens as browser tabs and answer calls in the app.
+- `/voip/phone` renders the normal Odoo webclient assets with no navbar, no
+  action manager and the softphone full-screen. `ir.http` adds
+  `voip_phone_route` to `session_info`; the client guard only starts the SIP
+  user agent on that route and only when `window.rocersaPhone.isDesktop` is
+  present (i.e. inside the desktop shell). Browser tabs and the main Odoo
+  webclient get no softphone and no SIP registration.
+- The Electron shell has a single-instance lock, so one machine holds one SIP
+  registration. Its Windows `MachineGuid` is attached to the SIP Contact URI
+  (`rocersa-phone-<machine-id>`) and recorded on `voip.phone.device` when the
+  Registerer reaches Registered. The machine ID is shown in the softphone
+  header and the shell tray tooltip.
+- The phone page emits `rocersa-phone:incoming-call`,
+  `rocersa-phone:call-accepted`, `rocersa-phone:call-ended` and
+  `rocersa-phone:registered` window events. The shell's preload forwards them
+  over IPC; on an incoming call the shell restores, shows, raises and flashes
+  the window.
+- Calls left in `calling` when the shell closes or crashes are closed by
+  `voip.call.reconcile_stale_calls()` (on phone-page load for the user and by a
+  one-minute cron): unanswered incoming calls become `missed`, unconnected
+  outgoing calls become `aborted`. A terminated SIP session while still
+  `calling` is marked the same way client-side.
 
 ## How it works — Odoo side
 
@@ -75,3 +92,5 @@ Go to **Settings → VoIP → Caller Identity** to change:
 * System default caller identity
 
 Caller identities themselves are managed under **VoIP → Caller Identities**.
+Phone machine registrations (machine ID → user/extension) are under
+**Phone → Phone Machines**.

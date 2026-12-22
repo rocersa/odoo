@@ -14,19 +14,24 @@
         - Custom SIP header injection on outbound INVITE
         - Per-call audit logging of selected caller identity
         - Configurable fallback behaviour for missing/invalid selections
+        - Phone-only route /voip/phone for the Rocersa Phone desktop shell
     """,
     "author": "Harry",
     "category": "Productivity/Phone",
-    "version": "19.0.1.0.29",
+    "version": "19.0.1.0.30",
     "depends": ["voip", "crm"],
     "data": [
         "security/voip_caller_identity_security.xml",
+        "security/voip_phone_device_security.xml",
         "security/ir.model.access.csv",
         "views/caller_identity_views.xml",
         "views/res_users_views.xml",
         "views/res_config_settings_views.xml",
         "views/voip_call_log_views.xml",
+        "views/voip_phone_device_views.xml",
+        "views/phone_templates.xml",
         "data/voip_caller_identity_data.xml",
+        "data/voip_phone_data.xml",
     ],
     "assets": {
         "web.assets_backend": [
