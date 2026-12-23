@@ -1,6 +1,6 @@
 /** @odoo-module */
 
-import { Component } from "@odoo/owl";
+import { Component, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
@@ -14,14 +14,16 @@ export class CallerIdentityDropdown extends Component {
 
     setup() {
         this.callerIdentityService = useService("voip_caller_identity");
+        this.callerState = useState(this.callerIdentityService.state);
     }
 
     get identities() {
-        return this.callerIdentityService.state.identities;
+        return this.callerState.identities;
     }
 
     get selectedIdentity() {
-        return this.callerIdentityService.getSelectedIdentity();
+        const selectedId = this.callerState.selectedIdentityId;
+        return this.identities.find((identity) => identity.id === selectedId) || null;
     }
 
     get selectedLabel() {
