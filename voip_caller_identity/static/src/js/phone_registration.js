@@ -31,7 +31,7 @@ patch(UserAgent.prototype, {
             config.contactName = `rocersa-phone-${tag}`;
             config.contactParams = {
                 ...(config.contactParams || {}),
-                transport: "WS",
+                transport: "ws",
                 "x-rocersa-machine": tag,
             };
             config.userAgentString = `${config.userAgentString} RocersaPhone/${tag}`;
