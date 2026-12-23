@@ -18,7 +18,7 @@
     """,
     "author": "Harry",
     "category": "Productivity/Phone",
-    "version": "19.0.1.0.33",
+    "version": "19.0.1.0.34",
     "depends": ["voip", "crm"],
     "data": [
         "security/voip_caller_identity_security.xml",
