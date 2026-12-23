@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The phone-only page: the standard Odoo webclient assets, no chrome. -->
+    <template id="phone_bootstrap" name="Rocersa Phone" inherit_id="web.webclient_bootstrap" primary="True">
+        <xpath expr="//t[@t-call='web.layout']" position="before">
+            <t t-set="title">Rocersa Phone</t>
+        </xpath>
+        <xpath expr="//t[@t-set='body_classname']" position="replace">
+            <t t-set="body_classname" t-value="'o_web_client o_voip_phone_shell'"/>
+        </xpath>
+    </template>
+</odoo>

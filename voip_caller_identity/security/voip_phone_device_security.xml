@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Phone machine registrations: users see and register their own machines -->
+    <record id="voip_phone_device_user_rule" model="ir.rule">
+        <field name="name">Phone Machine: User sees own machines</field>
+        <field name="model_id" ref="model_voip_phone_device"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="voip_phone_device_system_rule" model="ir.rule">
+        <field name="name">Phone Machine: System admin sees all machines</field>
+        <field name="model_id" ref="model_voip_phone_device"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+    </record>
+</odoo>

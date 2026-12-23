@@ -5,3 +5,5 @@ access_voip_caller_identity_system,voip.caller.identity.system,model_voip_caller
 access_voip_caller_identity_log_user,voip.caller.identity.log.user,model_voip_caller_identity_log,base.group_user,1,0,1,0
 access_voip_caller_identity_log_manager,voip.caller.identity.log.manager,model_voip_caller_identity_log,group_voip_caller_identity_manager,1,1,1,1
 access_voip_caller_identity_log_system,voip.caller.identity.log.system,model_voip_caller_identity_log,base.group_system,1,1,1,1
+access_voip_phone_device_user,voip.phone.device.user,model_voip_phone_device,base.group_user,1,1,1,0
+access_voip_phone_device_system,voip.phone.device.system,model_voip_phone_device,base.group_system,1,1,1,1
