@@ -42,38 +42,18 @@ export const callerIdentityService = {
                     }
                 }
 
-                // Load SIP configuration
-                const params = await orm.call(
-                    "ir.config_parameter",
-                    "get_param",
-                    ["voip_caller_identity.sip_header_name"],
+                // Load SIP configuration (server-side sudo; users cannot read ir.config_parameter)
+                const config = await orm.call(
+                    "voip.caller.identity",
+                    "get_caller_identity_config",
+                    []
                 );
-                if (params) {
-                    state.sipHeaderName = params;
-                }
-                const format = await orm.call(
-                    "ir.config_parameter",
-                    "get_param",
-                    ["voip_caller_identity.sip_header_format"],
-                );
-                if (format) {
-                    state.sipHeaderFormat = format;
-                }
-                const fallback = await orm.call(
-                    "ir.config_parameter",
-                    "get_param",
-                    ["voip_caller_identity.fallback_behaviour"],
-                );
-                if (fallback) {
-                    state.fallbackBehaviour = fallback;
-                }
-                const invalidAction = await orm.call(
-                    "ir.config_parameter",
-                    "get_param",
-                    ["voip_caller_identity.invalid_identity_action"],
-                );
-                if (invalidAction) {
-                    state.invalidIdentityAction = invalidAction;
+                if (config) {
+                    state.sipHeaderName = config.sip_header_name || state.sipHeaderName;
+                    state.sipHeaderFormat = config.sip_header_format || state.sipHeaderFormat;
+                    state.fallbackBehaviour = config.fallback_behaviour || state.fallbackBehaviour;
+                    state.invalidIdentityAction =
+                        config.invalid_identity_action || state.invalidIdentityAction;
                 }
 
                 state.loaded = true;

@@ -68,6 +68,25 @@ class VoipCallerIdentity(models.Model):
             rec.display_name = f"{rec.name} ({rec.phone_number})"
 
     @api.model
+    def get_caller_identity_config(self):
+        """Return softphone caller-ID settings without exposing ir.config_parameter."""
+        params = self.env["ir.config_parameter"].sudo()
+        return {
+            "sip_header_name": params.get_param(
+                "voip_caller_identity.sip_header_name", "X-Outbound-CallerID"
+            ),
+            "sip_header_format": params.get_param(
+                "voip_caller_identity.sip_header_format", "number_only"
+            ),
+            "fallback_behaviour": params.get_param(
+                "voip_caller_identity.fallback_behaviour", "user_default"
+            ),
+            "invalid_identity_action": params.get_param(
+                "voip_caller_identity.invalid_identity_action", "fallback"
+            ),
+        }
+
+    @api.model
     def get_allowed_identities(self):
         """Return caller identities allowed for the current user, for the JS frontend."""
         user = self.env.user
