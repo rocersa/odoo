@@ -29,7 +29,11 @@ patch(UserAgent.prototype, {
         const tag = sipMachineTag(desktopMachineId());
         if (tag) {
             config.contactName = `rocersa-phone-${tag}`;
-            config.contactParams = { ...(config.contactParams || {}), "x-rocersa-machine": tag };
+            config.contactParams = {
+                ...(config.contactParams || {}),
+                transport: "ws",
+                "x-rocersa-machine": tag,
+            };
             config.userAgentString = `${config.userAgentString} RocersaPhone/${tag}`;
         }
         return config;
