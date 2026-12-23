@@ -9,6 +9,7 @@ import { AddressBook } from "@voip/softphone/address_book";
 import { Keypad } from "@voip/softphone/keypad";
 import { Agenda } from "@voip/softphone/agenda";
 import { isPhoneShell } from "./phone_route_guard";
+import "./open_contact_action";
 
 function partnerIdOf(partner) {
     if (!partner) {
@@ -23,9 +24,9 @@ function contactUrl(partner, phoneNumber) {
     if (partnerId) {
         return `${origin}/odoo/contacts/${partnerId}`;
     }
-    let url = `${origin}/odoo/contacts/new`;
+    let url = `${origin}/odoo/action-voip_caller_identity.open_contact`;
     if (phoneNumber) {
-        url += `?default_phone=${encodeURIComponent(phoneNumber)}`;
+        url += `?phone=${encodeURIComponent("tel:" + phoneNumber)}`;
     }
     return url;
 }
