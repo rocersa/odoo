@@ -13,7 +13,7 @@
                 <t t-set-slot="content">
                     <t t-foreach="identities" t-as="identity" t-key="identity.id">
                         <DropdownItem
-                            class="Object.assign({}, selectedIdentity and selectedIdentity.id === identity.id ? {'active': true} : {})"
+                            class="selectedIdentity and selectedIdentity.id === identity.id ? 'active' : ''"
                             onSelected="() => this.onSelectIdentity(identity.id)">
                             <div class="d-flex align-items-center">
                                 <span class="badge bg-secondary me-2"
