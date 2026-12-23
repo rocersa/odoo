@@ -47,6 +47,10 @@ function normalizePhoneNumber(phoneNumber, identity) {
     if (!phoneNumber) {
         return phoneNumber;
     }
+    // Feature codes (*43, #...) and pasted names are not dialable phone numbers.
+    if (!/^[0-9+()\-\s.]+$/.test(phoneNumber)) {
+        return phoneNumber;
+    }
     // Already in international format
     if (phoneNumber.startsWith("+")) {
         return phoneNumber;
