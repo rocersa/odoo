@@ -13,6 +13,13 @@ body.o_voip_phone_shell {
         height: 100vh;
     }
 
+    /* Overlay container must stack above the full-screen softphone so
+       dropdowns, popovers, dialogs and notifications stay clickable. */
+    .o-overlay-container {
+        position: relative;
+        z-index: 2100;
+    }
+
     .o-voip-SoftphoneContainer {
         position: fixed;
         inset: 0;
