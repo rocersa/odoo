@@ -15,8 +15,10 @@
         <field name="name">Caller Identity: User can read assigned</field>
         <field name="model_id" ref="model_voip_caller_identity"/>
         <field name="domain_force">[
-            '|',
+            '|', '|', '|',
+            ('user_ids', '=', False),
             ('user_ids', 'in', user.id),
+            ('team_ids', '=', False),
             ('team_ids', 'in', user.sale_team_id.id if user.sale_team_id else 0)
         ]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
