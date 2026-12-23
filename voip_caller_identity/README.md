@@ -25,6 +25,11 @@ itself from minimised/background or sit always-on-top on Windows.
   `rocersa-phone:registered` window events. The shell's preload forwards them
   over IPC; on an incoming call the shell restores, shows, raises and flashes
   the window.
+- The outbound caller-ID selector loads the user's allowed identities and
+  configuration (global identities are visible to base users; config is read
+  server-side), and updates reactively. Contact details / add-contact buttons
+  open the Odoo webclient contact view in an external browser tab from the
+  phone shell.
 - Calls left in `calling` when the shell closes or crashes are closed by
   `voip.call.reconcile_stale_calls()` (on phone-page load for the user and by a
   one-minute cron): unanswered incoming calls become `missed`, unconnected
